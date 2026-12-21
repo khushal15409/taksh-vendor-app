@@ -72,13 +72,13 @@ jobs:
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
-      # Release = tree-shaken, R8-shrunk, obfuscated. --split-per-abi makes one small APK per
-      # CPU type instead of one fat APK holding all of them (a phone installs just one).
+      # Release = tree-shaken, R8-shrunk, obfuscated. ONE APK with arm64 + arm (all real phones);
+      # x86 (emulator-only code) is left out to keep it small.
       - name: Build APK
         run: |
           mkdir -p build/symbols
           if [ "$MODE" = "release" ]; then
-            flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols -t lib/main.dart
+            flutter build apk --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/symbols -t lib/main.dart
           else
             flutter build apk --debug -t lib/main.dart
           fi
@@ -104,15 +104,9 @@ jobs:
           VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}')
           OUT=build/app/outputs/flutter-apk
           mkdir -p dist
-          if [ "$MODE" = "release" ]; then
-            # Most phones are arm64. taksh-vendor.apk keeps a fixed name for
-            # /releases/latest/download/taksh-vendor.apk; older 32-bit phones use the armeabi-v7a file.
-            cp "$OUT/app-arm64-v8a-release.apk" dist/taksh-vendor.apk
-            cp "$OUT/app-arm64-v8a-release.apk" "dist/taksh-vendor-arm64-v${VERSION}-${GITHUB_RUN_NUMBER}.apk"
-            cp "$OUT/app-armeabi-v7a-release.apk" "dist/taksh-vendor-armv7-v${VERSION}-${GITHUB_RUN_NUMBER}.apk"
-          else
-            cp "$OUT/app-debug.apk" dist/taksh-vendor.apk
-          fi
+          # One APK. taksh-vendor.apk keeps a fixed name for /releases/latest/download/taksh-vendor.apk.
+          cp "$OUT/app-$MODE.apk" dist/taksh-vendor.apk
+          cp "$OUT/app-$MODE.apk" "dist/taksh-vendor-${MODE}-v${VERSION}-${GITHUB_RUN_NUMBER}.apk"
           gh release create "$TAG" dist/*.apk \
             --target "$GITHUB_SHA" \
             --title "Taksh Vendor ${MODE} #${GITHUB_RUN_NUMBER} (v${VERSION})" \
