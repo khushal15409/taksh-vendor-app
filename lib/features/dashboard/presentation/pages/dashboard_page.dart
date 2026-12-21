@@ -77,13 +77,26 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   static const List<IconData> _tabIcons = <IconData>[
-    Icons.schedule,
-    Icons.check_circle_outline,
-    Icons.inventory_2_outlined,
-    Icons.send_outlined,
+    Icons.view_in_ar_outlined,
+    Icons.verified_user_outlined,
+    Icons.local_shipping_outlined,
+    Icons.play_arrow_outlined,
     Icons.check_circle_outline,
     Icons.cancel_outlined,
   ];
+
+  /// Icon-set colours: orange, green, purple, blue, green, red.
+  static const List<Color> _tabIconColors = <Color>[
+    Color(0xFFF97316),
+    Color(0xFF16A34A),
+    Color(0xFF9333EA),
+    Color(0xFF2563EB),
+    Color(0xFF16A34A),
+    Color(0xFFEF2D2D),
+  ];
+
+  bool _storeOnline = true;
+  bool _receiveOrders = true;
 
   @override
   Widget build(BuildContext context) {
@@ -97,154 +110,184 @@ class _DashboardPageState extends State<DashboardPage> {
       title: 'Order Management',
       route: AppRoutes.dashboard,
       isRoot: true,
+      showCatalogueSwitches: true,
+      topExtra: _statusCard(),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: const EdgeInsets.only(bottom: 16),
         children: [
-          _tabGrid(),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _search,
-            onChanged: (v) => setState(() => _query = v),
-            decoration: InputDecoration(
-              hintText: 'Search by order number',
-              hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
-              prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
-              contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: AppColors.borderSoft),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: AppColors.primary),
-              ),
-              suffixIcon: _query.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.close, size: 18),
-                      onPressed: () {
-                        _search.clear();
-                        setState(() => _query = '');
-                      },
-                    ),
+          TkTabPills(
+            labels: [for (final t in _tabs) t.tabLabel],
+            counts: [for (final t in _tabs) _count(t)],
+            icons: _tabIcons,
+            iconColors: _tabIconColors,
+            selected: _tab,
+            onChanged: (i) => setState(() => _tab = i),
+          ),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Expanded(child: _searchField()),
+                const SizedBox(width: 10),
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [BoxShadow(color: Color(0x140F172A), blurRadius: 10, offset: Offset(0, 3))],
+                  ),
+                  child: const Icon(Icons.tune, size: 22, color: AppColors.slate900),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 14),
-          if (visible.isEmpty)
-            const TkCard(
-              padding: EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-              child: Column(
-                children: [
-                  Icon(Icons.assignment_outlined, size: 48, color: Color(0xFFCBD5E1)),
-                  SizedBox(height: 12),
-                  Text('No orders found',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.slate700)),
-                  SizedBox(height: 4),
-                  Text("You don't have any orders in this category",
-                      style: TextStyle(fontSize: 12, color: AppColors.slate500)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                if (visible.isEmpty)
+                  const TkCard(
+                    padding: EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+                    child: Column(
+                      children: [
+                        Icon(Icons.assignment_outlined, size: 48, color: Color(0xFFCBD5E1)),
+                        SizedBox(height: 12),
+                        Text('No orders found',
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.slate700)),
+                        SizedBox(height: 4),
+                        Text("You don't have any orders in this category",
+                            style: TextStyle(fontSize: 12, color: AppColors.slate500)),
+                      ],
+                    ),
+                  )
+                else ...[
+                  for (final o in visible)
+                    OrderCard(
+                      key: ValueKey<int>(o.id),
+                      order: o,
+                      onAccept: () => _accept(o),
+                      onReject: () => _reject(o),
+                      onReady: () => _ready(o),
+                      onGetHelp: () => showOrderHelpSheet(context, o),
+                      onPrintLabel: () => _toast('Label for ${o.number} sent to print.'),
+                    ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Text("You've reached the end of the list",
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF94A3B8))),
+                  ),
                 ],
-              ),
-            )
-          else ...[
-            for (final o in visible)
-              OrderCard(
-                key: ValueKey<int>(o.id),
-                order: o,
-                onAccept: () => _accept(o),
-                onReject: () => _reject(o),
-                onReady: () => _ready(o),
-                onGetHelp: () => showOrderHelpSheet(context, o),
-                onPrintLabel: () => _toast('Label for ${o.number} sent to print.'),
-              ),
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text("You've reached the end of the list",
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF94A3B8))),
-              ),
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );
   }
 
-  /// The web panel's status buttons: two per row, the active one is an orange gradient.
-  Widget _tabGrid() {
-    final rows = <Widget>[];
-    for (var i = 0; i < _tabs.length; i += 2) {
-      rows.add(
-        Padding(
-          padding: EdgeInsets.only(bottom: i + 2 < _tabs.length ? 8 : 0),
+  Widget _searchField() {
+    OutlineInputBorder b(Color c) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(26),
+          borderSide: BorderSide(color: c),
+        );
+    return TextField(
+      controller: _search,
+      onChanged: (v) => setState(() => _query = v),
+      decoration: InputDecoration(
+        hintText: 'Search by order number',
+        hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
+        prefixIcon: const Icon(Icons.search, size: 22, color: AppColors.slate700),
+        contentPadding: const EdgeInsets.symmetric(vertical: 14),
+        enabledBorder: b(Colors.transparent),
+        border: b(Colors.transparent),
+        focusedBorder: b(AppColors.primary),
+        suffixIcon: _query.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.close, size: 18),
+                onPressed: () {
+                  _search.clear();
+                  setState(() => _query = '');
+                },
+              ),
+      ),
+    );
+  }
+
+  /// Card with the Store Online / Receive Orders switches and the prep-time chip.
+  Widget _statusCard() {
+    Widget sw(String label, bool on, ValueChanged<bool> onChanged) {
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => onChanged(!on),
           child: Row(
             children: [
-              Expanded(child: _tabButton(i)),
-              const SizedBox(width: 8),
-              Expanded(child: i + 1 < _tabs.length ? _tabButton(i + 1) : const SizedBox()),
+              Container(
+                width: 40,
+                height: 24,
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: on ? AppColors.successDeep : AppColors.danger,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+                child: Container(
+                  width: 20,
+                  height: 20,
+                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: on ? AppColors.successDeep : AppColors.danger,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
       );
     }
-    return Column(children: rows);
-  }
 
-  Widget _tabButton(int i) {
-    final on = i == _tab;
-    final fg = on ? Colors.white : AppColors.slate700;
-    return GestureDetector(
-      onTap: () => setState(() => _tab = i),
-      child: Container(
-        height: 38,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        decoration: BoxDecoration(
-          gradient: on
-              ? const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark])
-              : null,
-          color: on ? null : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: on ? Colors.transparent : AppColors.borderSoft),
-          boxShadow: [
-            BoxShadow(
-              color: on ? AppColors.primary.withValues(alpha: 0.35) : const Color(0x0F0F172A),
-              blurRadius: on ? 14 : 4,
-              offset: Offset(0, on ? 4 : 1),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(_tabIcons[i], size: 15, color: fg),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                _tabs[i].tabLabel,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: fg),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              constraints: const BoxConstraints(minWidth: 20),
-              height: 20,
-              padding: const EdgeInsets.symmetric(horizontal: 5),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: on ? Colors.white : const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                '${_count(_tabs[i])}',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: on ? AppColors.primary : AppColors.slate500,
-                ),
-              ),
-            ),
-          ],
-        ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [BoxShadow(color: Color(0x1A0F172A), blurRadius: 18, offset: Offset(0, 6))],
+      ),
+      child: Row(
+        children: [
+          sw('Store Online', _storeOnline, (v) => setState(() => _storeOnline = v)),
+          sw('Receive Orders', _receiveOrders, (v) => setState(() => _receiveOrders = v)),
+          Container(width: 1, height: 34, color: AppColors.borderSoft),
+          const SizedBox(width: 10),
+          const Icon(Icons.calendar_today_outlined, size: 22, color: AppColors.slate900),
+          const SizedBox(width: 6),
+          const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('30 min', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+              Text('Prep. Time', style: TextStyle(fontSize: 11, color: AppColors.slate500)),
+            ],
+          ),
+          const SizedBox(width: 8),
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(10)),
+            child: const Icon(Icons.edit, size: 18, color: Colors.white),
+          ),
+        ],
       ),
     );
   }

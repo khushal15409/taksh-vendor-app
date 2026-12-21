@@ -31,7 +31,7 @@ const List<_DocSection> _overview = [
     'From a customer tapping buy to the money reaching your wallet. The middle steps are yours.',
     [
       'Placed: the customer orders in the app.',
-      'You accept: under Orders Received.',
+      'You accept: under New Orders.',
       'Ready to ship: add photos and print the label here.',
       'Collected: you are paid here, when the parcel reaches the first collection centre, not when the customer receives it.',
       'Delivered: to the customer.',
@@ -102,7 +102,7 @@ const List<_DocSection> _vendor = [
     Icons.payments_outlined,
     'Accept the order, pack it, print the label and hand it to the rider.',
     [
-      'Orders Received: accept or reject within the time shown.',
+      'New Orders: accept or reject within the time shown.',
       'Ready to ship: add photos of the packed parcel and print the label.',
       'Once collected the earning shows as Pending in your Wallet until the return window ends, then it is paid and you can withdraw.',
     ],

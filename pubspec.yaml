@@ -47,3 +47,4 @@ flutter:
   assets:
     - assets/images/logo.png
     - assets/images/avatar_placeholder.png
+    - assets/images/header_bg.jpg

@@ -6,7 +6,7 @@ extension OrderStatusX on OrderStatus {
   String get tabLabel {
     switch (this) {
       case OrderStatus.received:
-        return 'Orders Received';
+        return 'New Orders';
       case OrderStatus.accepted:
         return 'Accepted';
       case OrderStatus.ready:

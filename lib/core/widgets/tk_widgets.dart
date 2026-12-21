@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'menu_items.dart';
 
 /// White rounded card with the web panel's soft border.
 class TkCard extends StatelessWidget {
@@ -22,8 +23,11 @@ class TkCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.borderSoft),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFEDF2F7)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0F0F172A), blurRadius: 24, offset: Offset(0, 8)),
+        ],
       ),
       child: child,
     );
@@ -31,7 +35,7 @@ class TkCard extends StatelessWidget {
       padding: margin,
       child: onTap == null
           ? card
-          : InkWell(borderRadius: BorderRadius.circular(14), onTap: onTap, child: card),
+          : InkWell(borderRadius: BorderRadius.circular(16), onTap: onTap, child: card),
     );
   }
 }
@@ -80,7 +84,8 @@ class TkBadge extends StatelessWidget {
   }
 }
 
-/// Horizontally scrolling tab pills with a count, like the order status tabs.
+/// Status / filter buttons exactly like the web panel's order tabs: two per row,
+/// the selected one is an orange gradient, each with an optional count badge.
 class TkTabPills extends StatelessWidget {
   const TkTabPills({
     super.key,
@@ -88,45 +93,108 @@ class TkTabPills extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.counts,
+    this.icons,
+    this.iconColors,
   });
   final List<String> labels;
   final int selected;
   final ValueChanged<int> onChanged;
   final List<int>? counts;
+  final List<IconData>? icons;
+  final List<Color>? iconColors;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: labels.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) {
-          final on = i == selected;
-          final count = counts != null && i < counts!.length ? ' (${counts![i]})' : '';
-          return GestureDetector(
-            onTap: () => onChanged(i),
-            child: Container(
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                color: on ? AppColors.primary : Colors.white,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: on ? AppColors.primary : AppColors.borderSoft),
-              ),
-              child: Text(
-                '${labels[i]}$count',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: on ? Colors.white : AppColors.slate700,
-                ),
-              ),
-            ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final w = (c.maxWidth - 10) / 2;
+          return Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (var i = 0; i < labels.length; i++) SizedBox(width: w, child: _button(i)),
+            ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _button(int i) {
+    final on = i == selected;
+    final fg = on ? Colors.white : AppColors.slate900;
+    final hasCount = counts != null && i < counts!.length;
+    final icon = icons != null && i < icons!.length ? icons![i] : null;
+    return GestureDetector(
+      onTap: () => onChanged(i),
+      child: Container(
+        height: 50,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          gradient: on
+              ? const LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [Color(0xFFFF8A00), Color(0xFFF06A00)],
+                )
+              : null,
+          color: on ? null : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: on ? const Color(0x66F06A00) : const Color(0x140F172A),
+              blurRadius: on ? 14 : 10,
+              offset: Offset(0, on ? 5 : 3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            if (icon != null) ...[
+              IconTile(
+                icon: icon,
+                color: iconColors != null && i < iconColors!.length ? iconColors![i] : AppColors.primary,
+                size: 34,
+                onDark: on,
+              ),
+              const SizedBox(width: 8),
+            ],
+            Expanded(
+              child: Text(
+                labels[i],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg),
+              ),
+            ),
+            if (hasCount) ...[
+              const SizedBox(width: 4),
+              Container(
+                constraints: const BoxConstraints(minWidth: 26),
+                height: 26,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: on ? Colors.white : const Color(0xFFEEF2F6),
+                  shape: BoxShape.rectangle,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Text(
+                  '${counts![i]}',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: on ? const Color(0xFFF06A00) : AppColors.slate900,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(width: 2),
+            Icon(Icons.chevron_right, size: 20, color: on ? Colors.white : AppColors.slate500),
+          ],
+        ),
       ),
     );
   }
@@ -157,16 +225,7 @@ class TkStatTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              if (icon != null)
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(icon, size: 18, color: color),
-                ),
+              if (icon != null) IconTile(icon: icon!, color: color, size: 36),
               if (icon != null) const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -280,7 +339,7 @@ class TkDropdown extends StatelessWidget {
   }
 }
 
-/// Search box used on list pages.
+/// Search box used on list pages (same as the web order search).
 class TkSearchField extends StatelessWidget {
   const TkSearchField({super.key, this.hint = 'Search here...', this.onChanged});
   final String hint;
@@ -288,12 +347,20 @@ class TkSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    OutlineInputBorder b(Color c) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: c),
+        );
     return TextField(
       onChanged: onChanged,
       decoration: InputDecoration(
         hintText: hint,
-        prefixIcon: const Icon(Icons.search, size: 20),
+        hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+        prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        enabledBorder: b(AppColors.borderSoft),
+        border: b(AppColors.borderSoft),
+        focusedBorder: b(AppColors.primary),
       ),
     );
   }
@@ -312,7 +379,7 @@ class TkEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: AppColors.border),
+            IconTile(icon: icon, color: AppColors.primary, size: 72),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted)),
           ],

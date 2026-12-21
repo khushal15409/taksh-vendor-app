@@ -5,7 +5,7 @@ import 'app_colors.dart';
 class AppTheme {
   AppTheme._();
 
-  static final BorderRadius radius10 = BorderRadius.circular(10);
+  static final BorderRadius radius10 = BorderRadius.circular(12);
   static final BorderRadius radius14 = BorderRadius.circular(14);
 
   static ThemeData get light {
@@ -42,8 +42,8 @@ class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
         labelStyle: const TextStyle(color: AppColors.textBody, fontSize: 14),
-        enabledBorder: border(AppColors.border),
-        border: border(AppColors.border),
+        enabledBorder: border(AppColors.borderSoft),
+        border: border(AppColors.borderSoft),
         focusedBorder: border(AppColors.primary),
         errorBorder: border(AppColors.danger),
       ),
@@ -52,8 +52,8 @@ class AppTheme {
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
           minimumSize: const Size(0, 48),
-          shape: RoundedRectangleBorder(borderRadius: radius10),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
           elevation: 0,
         ),
       ),
@@ -62,8 +62,8 @@ class AppTheme {
           foregroundColor: AppColors.slate700,
           minimumSize: const Size(0, 48),
           side: const BorderSide(color: AppColors.borderSoft),
-          shape: RoundedRectangleBorder(borderRadius: radius10),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),
       ),
       textButtonTheme: TextButtonThemeData(

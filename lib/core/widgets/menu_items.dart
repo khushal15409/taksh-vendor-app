@@ -3,6 +3,28 @@ import 'package:flutter/material.dart';
 import '../routing/app_routes.dart';
 import '../theme/app_colors.dart';
 
+/// Rounded tinted tile behind an icon (the icon-set look: soft pastel square + coloured line icon).
+class IconTile extends StatelessWidget {
+  const IconTile({super.key, required this.icon, required this.color, this.size = 36, this.onDark = false});
+  final IconData icon;
+  final Color color;
+  final double size;
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: onDark ? Colors.white.withValues(alpha: 0.25) : color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(size * 0.3),
+      ),
+      child: Icon(icon, size: size * 0.58, color: onDark ? Colors.white : color),
+    );
+  }
+}
+
 class VendorMenuItem {
   const VendorMenuItem(this.label, this.icon, this.color, this.group, this.route);
   final String label;
@@ -18,18 +40,18 @@ const List<String> menuGroups = ['Main', 'Catalogue', 'Orders', 'Invoices & Paym
 
 const List<VendorMenuItem> vendorMenu = [
   VendorMenuItem('Dashboard', Icons.home_outlined, AppColors.primary, 'Main', AppRoutes.dashboard),
-  VendorMenuItem('KPI Dashboard', Icons.speed_outlined, AppColors.kpi, 'Main', AppRoutes.kpi),
+  VendorMenuItem('KPI Dashboard', Icons.signal_cellular_alt, Color(0xFF16A34A), 'Main', AppRoutes.kpi),
   VendorMenuItem('Products', Icons.inventory_2_outlined, AppColors.products, 'Catalogue', AppRoutes.products),
-  VendorMenuItem('Attributes', Icons.sell_outlined, AppColors.attributes, 'Catalogue', AppRoutes.attributes),
-  VendorMenuItem('Inventory', Icons.move_to_inbox_outlined, AppColors.inventory, 'Catalogue', AppRoutes.inventory),
-  VendorMenuItem('Supplies', Icons.local_shipping_outlined, AppColors.kpi, 'Catalogue', AppRoutes.supplies),
+  VendorMenuItem('Attributes', Icons.sell_outlined, Color(0xFF9333EA), 'Catalogue', AppRoutes.attributes),
+  VendorMenuItem('Inventory', Icons.widgets_outlined, AppColors.inventory, 'Catalogue', AppRoutes.inventory),
+  VendorMenuItem('Supplies', Icons.local_shipping_outlined, Color(0xFFF97316), 'Catalogue', AppRoutes.supplies),
   VendorMenuItem('Order History', Icons.assignment_outlined, AppColors.orders, 'Orders', AppRoutes.orders),
-  VendorMenuItem('Return Orders', Icons.keyboard_return, AppColors.returns, 'Orders', AppRoutes.returns),
+  VendorMenuItem('Return Orders', Icons.undo, Color(0xFFEF2D2D), 'Orders', AppRoutes.returns),
   VendorMenuItem('Reviews', Icons.star_outline, AppColors.reviews, 'Orders', AppRoutes.reviews),
-  VendorMenuItem('Wallet', Icons.account_balance_wallet_outlined, AppColors.primary, 'Invoices & Payments', AppRoutes.wallet),
-  VendorMenuItem('Bank Details', Icons.account_balance_outlined, AppColors.attributes, 'Invoices & Payments', AppRoutes.bank),
-  VendorMenuItem('Settings', Icons.settings_outlined, AppColors.slate500, 'System', AppRoutes.settings),
-  VendorMenuItem('Support', Icons.help_outline, AppColors.support, 'System', AppRoutes.support),
-  VendorMenuItem('Documentation', Icons.menu_book_outlined, AppColors.slate900, 'System', AppRoutes.documentation),
-  VendorMenuItem('Sub Users', Icons.group_outlined, AppColors.subUsers, 'System', AppRoutes.subUsers),
+  VendorMenuItem('Wallet', Icons.account_balance_wallet_outlined, Color(0xFFF97316), 'Invoices & Payments', AppRoutes.wallet),
+  VendorMenuItem('Bank Details', Icons.account_balance_outlined, Color(0xFF16A34A), 'Invoices & Payments', AppRoutes.bank),
+  VendorMenuItem('Settings', Icons.settings_outlined, Color(0xFF64748B), 'System', AppRoutes.settings),
+  VendorMenuItem('Support', Icons.headset_mic_outlined, Color(0xFF16A34A), 'System', AppRoutes.support),
+  VendorMenuItem('Documentation', Icons.menu_book_outlined, Color(0xFF2563EB), 'System', AppRoutes.documentation),
+  VendorMenuItem('Sub Users', Icons.people_outline, Color(0xFF2563EB), 'System', AppRoutes.subUsers),
 ];
