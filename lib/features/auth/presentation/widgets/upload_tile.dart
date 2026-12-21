@@ -21,7 +21,9 @@ class UploadTile extends FormField<List<PickedDoc>> {
     bool multiple = false,
   }) : super(
           initialValue: value,
-          validator: required ? (v) => (v == null || v.isEmpty) ? 'Attach the ${label.toLowerCase()}' : null : null,
+          validator: required
+              ? (List<PickedDoc>? v) => (v == null || v.isEmpty) ? 'Attach the ${label.toLowerCase()}' : null
+              : null,
           builder: (state) => _UploadBody(
             label: label,
             docs: value, // the form model is the source of truth, not the field state

@@ -83,7 +83,7 @@ class _RegisterDetailsStepState extends State<RegisterDetailsStep> {
     return ListenableBuilder(
       listenable: m,
       builder: (context, _) {
-        final isGst = context.select<RegistrationCubit, bool>((c) => c.state.check?.isGst ?? true);
+        final isGst = context.select((RegistrationCubit c) => c.state.check?.isGst ?? true);
         return Form(
           key: _formKey,
           child: Column(

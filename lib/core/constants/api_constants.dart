@@ -1,8 +1,9 @@
-/// Same backend as taksh_e_commerce (taksh-admin). Paths are relative to [baseUrl].
+/// The taksh-admin API (same backend as taksh_e_commerce). Paths are relative to [baseUrl].
 class ApiConstants {
   ApiConstants._();
 
-  static const String baseUrl = 'https://taksh-admin.takshallinone.in/api';
+  /// The staging admin API. Every call in the app goes here.
+  static const String baseUrl = 'https://dev-admin.takshallinone.in/api';
 
   static const Duration connectTimeout = Duration(seconds: 30);
   static const Duration receiveTimeout = Duration(seconds: 30);

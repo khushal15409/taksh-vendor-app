@@ -74,6 +74,8 @@ class ApiClient {
   }
 
   AppException _toException(DioException e) {
+    // Not an exhaustive `switch` on purpose: newer dio versions add error types (e.g. transformTimeout),
+    // and an exhaustive switch then stops compiling. Anything unlisted falls through to a generic error.
     switch (e.type) {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
@@ -85,33 +87,37 @@ class ApiClient {
         return const ServerException('Invalid certificate');
       case DioExceptionType.cancel:
         return const ServerException('Request cancelled');
-      case DioExceptionType.unknown:
+      case DioExceptionType.badResponse:
+        return _fromResponse(e);
+      default:
         if (e.error != null && e.error.toString().contains('SocketException')) {
           return const NetworkException();
         }
         return ServerException(e.message ?? 'An unexpected error occurred');
-      case DioExceptionType.badResponse:
-        final status = e.response?.statusCode;
-        final message = _message(e.response?.data);
-        if (kDebugMode) debugPrint('API error $status ${e.requestOptions.path}: $message');
-        switch (status) {
-          case 422:
-            final fields = _fieldErrors(e.response?.data);
-            if (fields.isNotEmpty) return ValidationException(message ?? 'Please check the form.', fields, status);
-            return BadRequestException(message ?? 'Request failed', status);
-          case 400:
-          case 404:
-            return BadRequestException(message ?? 'Request failed', status);
-          case 401:
-            return AuthException(message ?? 'Unauthorized. Please login again.', status);
-          case 403:
-            // Carries the reason (not approved, switched off...) - show it as is.
-            return AuthException(message ?? 'Access forbidden.', status);
-          case 429:
-            return BadRequestException(message ?? 'Too many attempts. Please try again later.', status);
-          default:
-            return ServerException(message ?? 'Server error. Please try again.', status);
-        }
+    }
+  }
+
+  AppException _fromResponse(DioException e) {
+    final status = e.response?.statusCode;
+    final message = _message(e.response?.data);
+    if (kDebugMode) debugPrint('API error $status ${e.requestOptions.path}: $message');
+    switch (status) {
+      case 422:
+        final fields = _fieldErrors(e.response?.data);
+        if (fields.isNotEmpty) return ValidationException(message ?? 'Please check the form.', fields, status);
+        return BadRequestException(message ?? 'Request failed', status);
+      case 400:
+      case 404:
+        return BadRequestException(message ?? 'Request failed', status);
+      case 401:
+        return AuthException(message ?? 'Unauthorized. Please login again.', status);
+      case 403:
+        // Carries the reason (not approved, switched off...) - show it as is.
+        return AuthException(message ?? 'Access forbidden.', status);
+      case 429:
+        return BadRequestException(message ?? 'Too many attempts. Please try again later.', status);
+      default:
+        return ServerException(message ?? 'Server error. Please try again.', status);
     }
   }
 

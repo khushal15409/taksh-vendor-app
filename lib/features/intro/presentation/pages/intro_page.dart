@@ -48,7 +48,7 @@ class _IntroPageState extends State<IntroPage> {
       text: 'Add products, update prices and track inventory, so customers always see what you actually have.',
       icon: Icons.inventory_2_outlined,
       badgeA: Icons.sell_outlined,
-      badgeB: Icons.warehouse_outlined,
+      badgeB: Icons.category_outlined,
       accent: AppColors.products,
     ),
     _Slide(
