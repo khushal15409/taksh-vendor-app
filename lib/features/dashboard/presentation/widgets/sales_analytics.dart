@@ -37,7 +37,7 @@ class _SalesAnalyticsState extends State<SalesAnalytics> {
           ),
           const SizedBox(height: 16),
           Text(inr(p.amount, decimals: 0),
-              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.slate900)),
           const SizedBox(height: 4),
           Row(
             children: [

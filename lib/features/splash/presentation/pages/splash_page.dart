@@ -1,35 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 
-class SplashPage extends StatefulWidget {
+/// Shown while the saved login is being checked; the router then moves on by itself
+/// (dashboard if signed in, login if not).
+class SplashPage extends StatelessWidget {
   const SplashPage({super.key});
-
-  @override
-  State<SplashPage> createState() => _SplashPageState();
-}
-
-class _SplashPageState extends State<SplashPage> {
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer(const Duration(milliseconds: 1800), () {
-      if (!mounted) return;
-      context.go(AppRoutes.login);
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {

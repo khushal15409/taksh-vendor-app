@@ -18,18 +18,17 @@ class AppColors {
   static const Color slate500 = Color(0xFF64748B);
 
   // Surfaces and borders
-  static const Color background = Color(0xFFF3F8FE);
+  static const Color background = Color(0xFFF4F6FB); // web panel page background
   static const Color slateBg = Color(0xFFF8FAFC);
   static const Color surface = Colors.white;
   static const Color border = Color(0xFFD1D1D1);
   static const Color borderSoft = Color(0xFFDBE5EE);
   static const Color borderHeader = Color(0xFFE8EDF2);
 
-  // Sky header / sheet (vendor app redesign)
-  static const Color skyTop = Color(0xFF2B95EE);
-  static const Color skyBottom = Color(0xFFBBDDFA);
-  static const Color sheetTop = Color(0xFFF1F7FE);
   static const Color successDeep = Color(0xFF16A34A);
+
+  // Header / pill borders on the web panel
+  static const Color line = Color(0xFFDBE5EE);
 
   // Status
   static const Color success = Color(0xFF10B981);

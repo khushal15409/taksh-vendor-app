@@ -1,8 +1,15 @@
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/auth/presentation/bloc/auth_state.dart';
+import '../di/injector.dart';
+import 'router_refresh.dart';
+
 import '../../features/attributes/presentation/pages/attribute_form_page.dart';
 import '../../features/attributes/presentation/pages/attributes_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/intro/data/intro_store.dart';
+import '../../features/intro/presentation/pages/intro_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/dashboard/presentation/pages/kpi_dashboard_page.dart';
@@ -29,15 +36,37 @@ import '../../features/support/presentation/pages/ticket_detail_page.dart';
 import '../../features/wallet/presentation/pages/wallet_page.dart';
 import 'app_routes.dart';
 
-/// go_router configuration. No auth guard yet (UI-only phase); add `redirect`
-/// here when login is wired, like taksh_e_commerce's `_redirect()`.
+/// go_router configuration with the sign-in guard (like taksh_e_commerce's `_redirect()`):
+/// - still checking the saved login -> splash
+/// - signed out, first launch -> the intro slides; afterwards only login / register
+/// - signed in -> login / register / splash lead to the dashboard
 class AppRouter {
   AppRouter._();
 
+  static String? _redirect(AuthStatus status, String location) {
+    final onSplash = location == AppRoutes.splash;
+    final onIntro = location == AppRoutes.intro;
+    final onGuest = location == AppRoutes.login || location == AppRoutes.register;
+
+    switch (status) {
+      case AuthStatus.unknown:
+        return onSplash ? null : AppRoutes.splash;
+      case AuthStatus.unauthenticated:
+        // First launch after install: the three intro slides, once. They remember they were seen.
+        if (!sl<IntroStore>().seen) return onIntro ? null : AppRoutes.intro;
+        return (onGuest) ? null : AppRoutes.login;
+      case AuthStatus.authenticated:
+        return (onSplash || onIntro || onGuest) ? AppRoutes.dashboard : null;
+    }
+  }
+
   static final GoRouter router = GoRouter(
     initialLocation: AppRoutes.splash,
+    refreshListenable: GoRouterRefreshStream(sl<AuthBloc>().stream),
+    redirect: (context, state) => _redirect(sl<AuthBloc>().state.status, state.matchedLocation),
     routes: [
       GoRoute(path: AppRoutes.splash, builder: (_, __) => const SplashPage()),
+      GoRoute(path: AppRoutes.intro, builder: (_, __) => const IntroPage()),
       GoRoute(path: AppRoutes.login, builder: (_, __) => const LoginPage()),
       GoRoute(path: AppRoutes.register, builder: (_, __) => const RegisterPage()),
       GoRoute(path: AppRoutes.dashboard, builder: (_, __) => const DashboardPage()),

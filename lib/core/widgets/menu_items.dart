@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../routing/app_routes.dart';
 import '../theme/app_colors.dart';
 
-/// Rounded tinted tile behind an icon (the icon-set look: soft pastel square + coloured line icon).
+/// Small tinted square behind an icon (like the web panel's sidebar icons).
 class IconTile extends StatelessWidget {
   const IconTile({super.key, required this.icon, required this.color, this.size = 36, this.onDark = false});
   final IconData icon;
@@ -17,8 +17,8 @@ class IconTile extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: onDark ? Colors.white.withValues(alpha: 0.25) : color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(size * 0.3),
+        color: onDark ? Colors.white.withValues(alpha: 0.25) : color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(size * 0.26),
       ),
       child: Icon(icon, size: size * 0.58, color: onDark ? Colors.white : color),
     );

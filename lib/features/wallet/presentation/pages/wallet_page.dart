@@ -308,7 +308,7 @@ class _EntryCard extends StatelessWidget {
             children: [
               Text(
                 '${credit ? '+' : '-'}${_money(entry.amount)}',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: credit ? AppColors.success : AppColors.slate900),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: credit ? AppColors.success : AppColors.slate900),
               ),
               const SizedBox(height: 6),
               TkBadge(entry.status, color: _statusColor(entry.status)),

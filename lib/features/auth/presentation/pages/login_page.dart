@@ -1,13 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/auth_event.dart';
+import '../bloc/auth_state.dart';
 import '../widgets/auth_field.dart';
 
 /// Vendor login: choose Mobile / Email, enter it, then a 4-digit OTP.
+/// Talks to the backend through [AuthBloc]; the router moves to the dashboard once signed in.
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -25,6 +30,7 @@ class _LoginPageState extends State<LoginPage> {
   bool _useEmail = false;
   bool _otpStep = false;
   bool _remember = false;
+  bool _busy = false;
   int _seconds = 0;
   Timer? _timer;
 
@@ -54,28 +60,72 @@ class _LoginPageState extends State<LoginPage> {
     });
   }
 
+  String get _contact => _useEmail ? _email.text.trim() : _mobile.text.trim();
+
+  void _requestOtp() {
+    context.read<AuthBloc>().add(AuthOtpRequested(contact: _contact, isEmail: _useEmail));
+  }
+
   void _sendOtp() {
-    if (!(_contactKey.currentState?.validate() ?? false)) return;
-    setState(() => _otpStep = true);
-    _startTimer();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(_useEmail ? 'OTP sent to your email.' : 'OTP sent to your mobile number.')),
-    );
+    if (_busy || !(_contactKey.currentState?.validate() ?? false)) return;
+    _requestOtp();
   }
 
   void _resend() {
-    if (_seconds > 0) return;
-    _startTimer();
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('OTP sent again.')));
+    if (_busy || _seconds > 0) return;
+    _requestOtp();
   }
 
   void _verify() {
-    if (!(_otpKey.currentState?.validate() ?? false)) return;
-    context.go(AppRoutes.dashboard);
+    if (_busy || !(_otpKey.currentState?.validate() ?? false)) return;
+    context.read<AuthBloc>().add(
+          AuthOtpSubmitted(contact: _contact, isEmail: _useEmail, otp: _otp.text.trim()),
+        );
+  }
+
+  /// Back to the first step (also clears the bloc's "code sent" flag).
+  void _backToContact({bool switchMethod = false}) {
+    _timer?.cancel();
+    context.read<AuthBloc>().add(const AuthOtpReset());
+    setState(() {
+      if (switchMethod) _useEmail = !_useEmail;
+      _otpStep = false;
+      _otp.clear();
+      _seconds = 0;
+    });
+  }
+
+  void _onNotice(BuildContext context, AuthState state) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    if (state.error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(state.error!), backgroundColor: AppColors.danger));
+      return;
+    }
+    if (state.message != null) {
+      // The code was sent (or sent again): show the OTP step and restart the resend timer.
+      setState(() => _otpStep = true);
+      _startTimer();
+      messenger.showSnackBar(SnackBar(content: Text(state.message!)));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<AuthBloc, AuthState>(
+      listenWhen: (p, c) => p.noticeId != c.noticeId,
+      listener: _onNotice,
+      child: BlocBuilder<AuthBloc, AuthState>(
+        buildWhen: (p, c) => p.busy != c.busy,
+        builder: (context, state) {
+          _busy = state.busy;
+          return _buildScaffold();
+        },
+      ),
+    );
+  }
+
+  Widget _buildScaffold() {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -120,7 +170,7 @@ class _LoginPageState extends State<LoginPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text('Vendor Login',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.slate900)),
           const SizedBox(height: 6),
           const Text('Choose how you want your code, then enter it on the next screen',
               style: TextStyle(fontSize: 13, color: AppColors.slate500, height: 1.5)),
@@ -163,7 +213,10 @@ class _LoginPageState extends State<LoginPage> {
               },
             ),
           const SizedBox(height: 4),
-          SizedBox(width: double.infinity, child: ElevatedButton(onPressed: _sendOtp, child: const Text('Send OTP'))),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(onPressed: _busy ? null : _sendOtp, child: _label('Send OTP')),
+          ),
           const SizedBox(height: 18),
           _registerLink(),
         ],
@@ -179,7 +232,7 @@ class _LoginPageState extends State<LoginPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text('Verify OTP',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.slate900)),
           const SizedBox(height: 6),
           Text('Enter the 4-digit code sent to $target',
               style: const TextStyle(fontSize: 13, color: AppColors.slate500, height: 1.5)),
@@ -206,12 +259,7 @@ class _LoginPageState extends State<LoginPage> {
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
                     ),
               GestureDetector(
-                onTap: () {
-                  setState(() {
-                    _useEmail = !_useEmail;
-                    _otpStep = false;
-                  });
-                },
+                onTap: _busy ? null : () => _backToContact(switchMethod: true),
                 child: Text(_useEmail ? 'Send OTP to mobile instead' : 'Send OTP to email instead',
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.slate700)),
               ),
@@ -234,18 +282,15 @@ class _LoginPageState extends State<LoginPage> {
             ],
           ),
           const SizedBox(height: 16),
-          SizedBox(width: double.infinity, child: ElevatedButton(onPressed: _verify, child: const Text('Login'))),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(onPressed: _busy ? null : _verify, child: _label('Login')),
+          ),
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton(
-              onPressed: () {
-                _timer?.cancel();
-                setState(() {
-                  _otpStep = false;
-                  _otp.clear();
-                });
-              },
+              onPressed: _busy ? null : _backToContact,
               child: Text(_useEmail ? 'Change Email' : 'Change Mobile Number'),
             ),
           ),
@@ -253,6 +298,11 @@ class _LoginPageState extends State<LoginPage> {
       ),
     );
   }
+
+  /// Button text, or a small spinner while a request is running.
+  Widget _label(String text) => _busy
+      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+      : Text(text);
 
   Widget _methodButton(String label, IconData icon, bool on, VoidCallback onTap) {
     return InkWell(

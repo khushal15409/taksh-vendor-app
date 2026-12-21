@@ -97,7 +97,7 @@ class PriceBreakupCard extends StatelessWidget {
               const Text('You get', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.text)),
               Text(
                 rupee(b.youGet),
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.success),
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.success),
               ),
             ],
           ),

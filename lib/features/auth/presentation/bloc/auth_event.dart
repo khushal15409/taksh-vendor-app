@@ -1,0 +1,45 @@
+import 'package:equatable/equatable.dart';
+
+abstract class AuthEvent extends Equatable {
+  const AuthEvent();
+  @override
+  List<Object?> get props => [];
+}
+
+/// App start: restore the saved login.
+class AuthCheckRequested extends AuthEvent {
+  const AuthCheckRequested();
+}
+
+/// "Send OTP" (or "Resend OTP") by mobile or email.
+class AuthOtpRequested extends AuthEvent {
+  const AuthOtpRequested({required this.contact, required this.isEmail});
+  final String contact;
+  final bool isEmail;
+  @override
+  List<Object?> get props => [contact, isEmail];
+}
+
+/// "Login" with the code.
+class AuthOtpSubmitted extends AuthEvent {
+  const AuthOtpSubmitted({required this.contact, required this.isEmail, required this.otp});
+  final String contact;
+  final bool isEmail;
+  final String otp;
+  @override
+  List<Object?> get props => [contact, isEmail, otp];
+}
+
+/// "Change Mobile Number / Email": back to the first step.
+class AuthOtpReset extends AuthEvent {
+  const AuthOtpReset();
+}
+
+class AuthLogoutRequested extends AuthEvent {
+  const AuthLogoutRequested();
+}
+
+/// The server rejected the token (401) somewhere in the app.
+class AuthSessionExpired extends AuthEvent {
+  const AuthSessionExpired();
+}

@@ -62,15 +62,15 @@ class OrderCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(order.number,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.slate900)),
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(Icons.calendar_today_outlined, size: 15, color: AppColors.slate500),
+                        const Icon(Icons.calendar_today_outlined, size: 14, color: AppColors.slate500),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(order.createdAt,
-                              style: const TextStyle(fontSize: 13, color: AppColors.slate700)),
+                              style: const TextStyle(fontSize: 12.5, color: AppColors.slate500)),
                         ),
                       ],
                     ),
@@ -79,44 +79,28 @@ class OrderCard extends StatelessWidget {
               ),
               if (!hideBadge)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: order.status == OrderStatus.received
-                        ? const Color(0xFFFFF3C4)
-                        : badgeColor.withValues(alpha: 0.12),
+                    color: badgeColor.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: badgeColor.withValues(alpha: 0.25)),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.schedule, size: 15, color: badgeColor),
-                      const SizedBox(width: 5),
-                      Text(order.status.badgeLabel,
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: badgeColor)),
-                    ],
-                  ),
+                  child: Text(order.status.badgeLabel,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: badgeColor)),
                 ),
             ],
           ),
           const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.borderSoft),
+              color: AppColors.slateBg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.borderHeader),
             ),
             child: Row(
               children: [
-                Container(
-                  width: 62,
-                  height: 62,
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(Icons.shopping_bag_outlined, size: 30, color: AppColors.primary),
-                ),
+                const IconTile(icon: Icons.shopping_bag_outlined, color: AppColors.primary, size: 42),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -124,11 +108,11 @@ class OrderCard extends StatelessWidget {
                     children: [
                       Text(inr(order.amount),
                           style: const TextStyle(
-                              fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
+                              fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.successDeep)),
                       const SizedBox(height: 2),
                       Text('${order.items} ${order.items == 1 ? 'item' : 'items'} \u00B7 ${order.customer}',
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12.5, color: AppColors.slate700)),
+                          style: const TextStyle(fontSize: 12.5, color: AppColors.slate500)),
                     ],
                   ),
                 ),
@@ -137,20 +121,19 @@ class OrderCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
               color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.borderSoft),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(order.isQuick ? Icons.bolt : Icons.local_shipping_outlined,
-                    size: 18, color: AppColors.slate900),
+                    size: 16, color: AppColors.slate700),
                 const SizedBox(width: 6),
                 Text('${order.deliveryLabel} Delivery',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.slate900)),
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.slate700)),
               ],
             ),
           ),
@@ -167,11 +150,11 @@ class OrderCard extends StatelessWidget {
         return [
           Row(
             children: [
-              Expanded(child: _pill('Reject', onReject, color: AppColors.danger, icon: Icons.cancel_outlined)),
+              Expanded(child: _pill('Reject', onReject, color: AppColors.danger, icon: Icons.close)),
               const SizedBox(width: 10),
               Expanded(
                 flex: 2,
-                child: _pill('Accept', onAccept, color: AppColors.successDeep, icon: Icons.check_circle),
+                child: _pill('Accept', onAccept, color: AppColors.successDeep, icon: Icons.check_circle_outline, filled: true),
               ),
             ],
           ),
@@ -193,25 +176,29 @@ class OrderCard extends StatelessWidget {
     }
   }
 
-  /// Full-width pill button: outlined (default) or filled.
+  /// Full-width action button: outlined (default) or filled. Rounded rectangle, like the web panel's buttons.
   Widget _pill(String label, VoidCallback onTap,
       {required Color color, IconData? icon, bool filled = false}) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
+      side: BorderSide(color: color, width: 1.2),
+    );
     return Material(
       color: filled ? color : Colors.white,
-      shape: StadiumBorder(side: BorderSide(color: color, width: 1.8)),
+      shape: shape,
       child: InkWell(
-        customBorder: const StadiumBorder(),
+        customBorder: shape,
         onTap: onTap,
         child: Container(
-          height: 46,
+          height: 44,
           alignment: Alignment.center,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[Icon(icon, size: 20, color: color), const SizedBox(width: 8)],
+              if (icon != null) ...[Icon(icon, size: 18, color: filled ? Colors.white : color), const SizedBox(width: 6)],
               Text(label,
                   style: TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w700, color: filled ? Colors.white : color)),
+                      fontSize: 14, fontWeight: FontWeight.w600, color: filled ? Colors.white : color)),
             ],
           ),
         ),

@@ -34,7 +34,7 @@ class KpiDashboardPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('How your shop is doing',
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.slate900)),
                     SizedBox(height: 4),
                     Text('Every amount here is what you earn, after our charges. It is not what the customer paid.',
                         style: TextStyle(fontSize: 13, color: AppColors.slate500, height: 1.5)),
@@ -150,7 +150,7 @@ class KpiDashboardPage extends StatelessWidget {
         children: [
           Text(label.toUpperCase(), style: _label),
           const SizedBox(height: 4),
-          Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: valueColor)),
+          Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: valueColor)),
           const SizedBox(height: 4),
           Text(sub, style: TextStyle(fontSize: 12, fontWeight: subColor == null ? FontWeight.w400 : FontWeight.w600, color: subColor ?? const Color(0xFF94A3B8))),
         ],
@@ -285,7 +285,7 @@ class KpiDashboardPage extends StatelessWidget {
         children: [
           _pill(b[0] as String, b[2] as Color, b[3] as Color),
           const SizedBox(height: 12),
-          Text('${b[1]}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+          Text('${b[1]}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.slate900)),
         ],
       ),
     );
@@ -337,7 +337,7 @@ class KpiDashboardPage extends StatelessWidget {
                       const Text('YOU EARN PER ORDER', style: _label),
                       const SizedBox(height: 4),
                       Text(inr(337.7),
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.slate900)),
                     ],
                   ),
                 ),
@@ -349,7 +349,7 @@ class KpiDashboardPage extends StatelessWidget {
                       SizedBox(height: 4),
                       Text.rich(TextSpan(
                         text: '4.6 ',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.slate900),
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.slate900),
                         children: [TextSpan(text: '/ 5', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: Color(0xFF94A3B8)))],
                       )),
                       Text('328 reviews', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
@@ -391,7 +391,7 @@ class KpiDashboardPage extends StatelessWidget {
                       children: [
                         Text((s[0] as String).toUpperCase(), style: _label),
                         const SizedBox(height: 4),
-                        Text('${s[1]}', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: s[2] as Color)),
+                        Text('${s[1]}', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: s[2] as Color)),
                       ],
                     ),
                   ),

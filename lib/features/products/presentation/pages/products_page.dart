@@ -238,7 +238,7 @@ class _ProductsPageState extends State<ProductsPage> {
                       children: [
                         Text(
                           rupee(p.minSelling),
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.slate900),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.slate900),
                         ),
                         if (p.minSelling < p.minMrp) ...[
                           const SizedBox(width: 8),

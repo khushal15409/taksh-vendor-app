@@ -27,7 +27,7 @@ Future<void> showQuickReadyDialog(BuildContext context, VoidCallback onConfirm) 
         decoration: const BoxDecoration(color: AppColors.primarySoft, shape: BoxShape.circle),
         child: const Icon(Icons.bolt, color: AppColors.primary),
       ),
-      title: const Text('Ready to ship?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      title: const Text('Ready to ship?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
       content: const Text('Your order is packed and ready to ship. Are you sure you want to confirm it?',
           textAlign: TextAlign.center),
       actionsAlignment: MainAxisAlignment.center,

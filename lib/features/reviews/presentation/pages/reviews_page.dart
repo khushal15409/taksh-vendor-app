@@ -181,7 +181,7 @@ class _Distribution extends StatelessWidget {
         Column(
           children: [
             Text(product.avgRating.toStringAsFixed(1),
-                style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: AppColors.slate900)),
             _Stars(product.avgRating, size: 14),
             const SizedBox(height: 2),
             Text('${product.reviewCount} total', style: const TextStyle(fontSize: 11, color: AppColors.slate500)),

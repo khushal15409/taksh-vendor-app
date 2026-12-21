@@ -370,7 +370,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(p.averageRating.toStringAsFixed(1),
-                                style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+                                style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
                             Text('$approved approved of $total',
                                 style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
                           ],

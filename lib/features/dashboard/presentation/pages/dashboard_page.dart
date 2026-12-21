@@ -76,25 +76,6 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  static const List<IconData> _tabIcons = <IconData>[
-    Icons.view_in_ar_outlined,
-    Icons.verified_user_outlined,
-    Icons.local_shipping_outlined,
-    Icons.play_arrow_outlined,
-    Icons.check_circle_outline,
-    Icons.cancel_outlined,
-  ];
-
-  /// Icon-set colours: orange, green, purple, blue, green, red.
-  static const List<Color> _tabIconColors = <Color>[
-    Color(0xFFF97316),
-    Color(0xFF16A34A),
-    Color(0xFF9333EA),
-    Color(0xFF2563EB),
-    Color(0xFF16A34A),
-    Color(0xFFEF2D2D),
-  ];
-
   bool _storeOnline = true;
   bool _receiveOrders = true;
 
@@ -118,8 +99,6 @@ class _DashboardPageState extends State<DashboardPage> {
           TkTabPills(
             labels: [for (final t in _tabs) t.tabLabel],
             counts: [for (final t in _tabs) _count(t)],
-            icons: _tabIcons,
-            iconColors: _tabIconColors,
             selected: _tab,
             onChanged: (i) => setState(() => _tab = i),
           ),
@@ -131,14 +110,14 @@ class _DashboardPageState extends State<DashboardPage> {
                 Expanded(child: _searchField()),
                 const SizedBox(width: 10),
                 Container(
-                  width: 50,
-                  height: 50,
-                  decoration: const BoxDecoration(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
                     color: Colors.white,
-                    shape: BoxShape.circle,
-                    boxShadow: [BoxShadow(color: Color(0x140F172A), blurRadius: 10, offset: Offset(0, 3))],
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.line),
                   ),
-                  child: const Icon(Icons.tune, size: 22, color: AppColors.slate900),
+                  child: const Icon(Icons.tune, size: 21, color: AppColors.slate700),
                 ),
               ],
             ),
@@ -190,7 +169,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _searchField() {
     OutlineInputBorder b(Color c) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: c),
         );
     return TextField(
@@ -199,10 +178,10 @@ class _DashboardPageState extends State<DashboardPage> {
       decoration: InputDecoration(
         hintText: 'Search by order number',
         hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
-        prefixIcon: const Icon(Icons.search, size: 22, color: AppColors.slate700),
-        contentPadding: const EdgeInsets.symmetric(vertical: 14),
-        enabledBorder: b(Colors.transparent),
-        border: b(Colors.transparent),
+        prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate500),
+        contentPadding: const EdgeInsets.symmetric(vertical: 13),
+        enabledBorder: b(AppColors.line),
+        border: b(AppColors.line),
         focusedBorder: b(AppColors.primary),
         suffixIcon: _query.isEmpty
             ? null
@@ -217,75 +196,82 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  /// Card with the Store Online / Receive Orders switches and the prep-time chip.
+  /// Card with the Store Online / Receive Orders switches and the prep-time row.
   Widget _statusCard() {
     Widget sw(String label, bool on, ValueChanged<bool> onChanged) {
+      final color = on ? AppColors.successDeep : AppColors.danger;
       return Expanded(
-        child: GestureDetector(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
           onTap: () => onChanged(!on),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 24,
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: on ? AppColors.successDeep : AppColors.danger,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-                child: Container(
-                  width: 20,
+          child: Container(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
                   height: 20,
-                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: on ? AppColors.successDeep : AppColors.danger,
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
+                  alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    width: 16,
+                    height: 16,
+                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: const [BoxShadow(color: Color(0x1A0F172A), blurRadius: 18, offset: Offset(0, 6))],
-      ),
-      child: Row(
+    return TkCard(
+      padding: const EdgeInsets.all(12),
+      child: Column(
         children: [
-          sw('Store Online', _storeOnline, (v) => setState(() => _storeOnline = v)),
-          sw('Receive Orders', _receiveOrders, (v) => setState(() => _receiveOrders = v)),
-          Container(width: 1, height: 34, color: AppColors.borderSoft),
-          const SizedBox(width: 10),
-          const Icon(Icons.calendar_today_outlined, size: 22, color: AppColors.slate900),
-          const SizedBox(width: 6),
-          const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
             children: [
-              Text('30 min', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.slate900)),
-              Text('Prep. Time', style: TextStyle(fontSize: 11, color: AppColors.slate500)),
+              sw('Store Online', _storeOnline, (v) => setState(() => _storeOnline = v)),
+              const SizedBox(width: 10),
+              sw('Receive Orders', _receiveOrders, (v) => setState(() => _receiveOrders = v)),
             ],
           ),
-          const SizedBox(width: 8),
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(10)),
-            child: const Icon(Icons.edit, size: 18, color: Colors.white),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const Icon(Icons.timer_outlined, size: 20, color: AppColors.slate500),
+              const SizedBox(width: 8),
+              const Text('Prep. Time', style: TextStyle(fontSize: 13, color: AppColors.slate500)),
+              const SizedBox(width: 8),
+              const Text('30 min', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+              const Spacer(),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(9)),
+                child: const Icon(Icons.edit_outlined, size: 17, color: AppColors.primary),
+              ),
+            ],
           ),
         ],
       ),

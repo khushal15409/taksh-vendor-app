@@ -1,12 +1,25 @@
 import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../features/auth/di/auth_di.dart';
+import '../../features/auth/di/registration_di.dart';
+import '../../features/intro/data/intro_store.dart';
+import '../network/api_client.dart';
+import '../network/session_events.dart';
+import 'secure_store_di.dart';
 
 /// Service locator. Same conventions as taksh_e_commerce:
 /// - DataSources, Repositories, UseCases -> registerLazySingleton
-/// - BLoCs / Cubits -> registerFactory
-/// Phase 1 (UI only) registers nothing yet; features add their own
-/// `di/<feature>_di.dart` when the backend is wired.
+/// - BLoCs / Cubits -> registerFactory (AuthBloc is the one app-wide exception, see auth_di.dart)
 final GetIt sl = GetIt.instance;
 
 Future<void> configureDependencies() async {
-  // intentionally empty in the UI-only phase
+  registerSecureStore(sl);
+  // Read once at start so the router can tell, without waiting, whether the intro was already seen.
+  sl.registerSingleton<IntroStore>(IntroStore(await SharedPreferences.getInstance()));
+  sl.registerLazySingleton(() => SessionEvents());
+  sl.registerLazySingleton(() => ApiClient(secureStore: sl(), sessionEvents: sl()));
+
+  registerAuth(sl);
+  registerRegistration(sl);
 }

@@ -5,7 +5,7 @@ import 'app_colors.dart';
 class AppTheme {
   AppTheme._();
 
-  static final BorderRadius radius10 = BorderRadius.circular(12);
+  static final BorderRadius radius10 = BorderRadius.circular(10);
   static final BorderRadius radius14 = BorderRadius.circular(14);
 
   static ThemeData get light {
@@ -23,6 +23,11 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.slate900,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.white,
         foregroundColor: AppColors.slate700,
@@ -51,19 +56,19 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
-          minimumSize: const Size(0, 48),
-          shape: const StadiumBorder(),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          minimumSize: const Size(0, 46),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5),
           elevation: 0,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.slate700,
-          minimumSize: const Size(0, 48),
-          side: const BorderSide(color: AppColors.borderSoft),
-          shape: const StadiumBorder(),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          minimumSize: const Size(0, 46),
+          side: const BorderSide(color: AppColors.line),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -71,7 +76,7 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         shape: const StadiumBorder(),
-        side: const BorderSide(color: AppColors.borderSoft),
+        side: const BorderSide(color: AppColors.line),
         backgroundColor: Colors.white,
         selectedColor: AppColors.primary,
         labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),

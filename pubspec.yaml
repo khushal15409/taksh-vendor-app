@@ -35,6 +35,7 @@ dependencies:
   flutter_svg: ^2.0.10+1
   cached_network_image: ^3.3.0
   image_picker: ^1.0.7
+  file_picker: ^8.1.2
   url_launcher: ^6.2.4
 
 dev_dependencies:
@@ -47,4 +48,3 @@ flutter:
   assets:
     - assets/images/logo.png
     - assets/images/avatar_placeholder.png
-    - assets/images/header_bg.jpg

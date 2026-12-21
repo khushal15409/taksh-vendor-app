@@ -1,6 +1,28 @@
-/// Same backend as taksh_e_commerce. Unused until the API phase.
+/// Same backend as taksh_e_commerce (taksh-admin). Paths are relative to [baseUrl].
 class ApiConstants {
   ApiConstants._();
+
   static const String baseUrl = 'https://taksh-admin.takshallinone.in/api';
-  static const String vendorPrefix = '/vendor';
+
+  static const Duration connectTimeout = Duration(seconds: 30);
+  static const Duration receiveTimeout = Duration(seconds: 30);
+  static const Duration sendTimeout = Duration(seconds: 30);
+
+  // Vendor login (same rules as the vendor web panel)
+  static const String sendOtp = '/vendor/login/send-otp';
+  static const String sendOtpEmail = '/vendor/login/send-otp-email';
+  static const String verifyOtp = '/vendor/login/verify-otp';
+  static const String me = '/vendor/me';
+  static const String logout = '/vendor/logout';
+
+  // Vendor registration (same steps as the vendor web panel's "Register as Vendor")
+  static const String regStates = '/vendor/registration/states';
+  static const String regGst = '/vendor/registration/gst-plan/gst';
+  static const String regNonGst = '/vendor/registration/gst-plan/non-gst';
+  static const String regVerifyPan = '/vendor/registration/verify/pan';
+  static const String regVerifyBank = '/vendor/registration/verify/bank';
+  static const String regSubmit = '/vendor/registration/register';
+
+  /// Uploads (photos of papers) can be slow on a mobile connection.
+  static const Duration uploadTimeout = Duration(minutes: 3);
 }

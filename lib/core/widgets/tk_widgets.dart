@@ -76,16 +76,18 @@ class TkBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
     );
   }
 }
 
-/// Status / filter buttons exactly like the web panel's order tabs: two per row,
-/// the selected one is an orange gradient, each with an optional count badge.
+/// Status / filter tabs: one horizontal, scrollable row of chips (like the web panel's order tabs).
+/// The selected chip is solid orange; each chip can carry a count. [icons] / [iconColors] are
+/// accepted so callers do not change, but the professional look shows text and counts only.
 class TkTabPills extends StatelessWidget {
   const TkTabPills({
     super.key,
@@ -105,94 +107,54 @@ class TkTabPills extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: LayoutBuilder(
-        builder: (context, c) {
-          final w = (c.maxWidth - 10) / 2;
-          return Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (var i = 0; i < labels.length; i++) SizedBox(width: w, child: _button(i)),
-            ],
-          );
-        },
+    return SizedBox(
+      height: 42,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: labels.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (_, i) => _chip(i),
       ),
     );
   }
 
-  Widget _button(int i) {
+  Widget _chip(int i) {
     final on = i == selected;
-    final fg = on ? Colors.white : AppColors.slate900;
     final hasCount = counts != null && i < counts!.length;
-    final icon = icons != null && i < icons!.length ? icons![i] : null;
     return GestureDetector(
       onTap: () => onChanged(i),
       child: Container(
-        height: 50,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          gradient: on
-              ? const LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [Color(0xFFFF8A00), Color(0xFFF06A00)],
-                )
-              : null,
-          color: on ? null : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: on ? const Color(0x66F06A00) : const Color(0x140F172A),
-              blurRadius: on ? 14 : 10,
-              offset: Offset(0, on ? 5 : 3),
-            ),
-          ],
+          color: on ? AppColors.primary : Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: on ? AppColors.primary : AppColors.line),
         ),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            if (icon != null) ...[
-              IconTile(
-                icon: icon,
-                color: iconColors != null && i < iconColors!.length ? iconColors![i] : AppColors.primary,
-                size: 34,
-                onDark: on,
-              ),
-              const SizedBox(width: 8),
-            ],
-            Expanded(
-              child: Text(
-                labels[i],
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg),
-              ),
+            Text(
+              labels[i],
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: on ? Colors.white : AppColors.slate700),
             ),
             if (hasCount) ...[
-              const SizedBox(width: 4),
+              const SizedBox(width: 8),
               Container(
-                constraints: const BoxConstraints(minWidth: 26),
-                height: 26,
+                constraints: const BoxConstraints(minWidth: 22),
+                height: 20,
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: on ? Colors.white : const Color(0xFFEEF2F6),
-                  shape: BoxShape.rectangle,
-                  borderRadius: BorderRadius.circular(13),
+                  color: on ? Colors.white.withValues(alpha: 0.25) : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   '${counts![i]}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: on ? const Color(0xFFF06A00) : AppColors.slate900,
-                  ),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: on ? Colors.white : AppColors.slate700),
                 ),
               ),
             ],
-            const SizedBox(width: 2),
-            Icon(Icons.chevron_right, size: 20, color: on ? Colors.white : AppColors.slate500),
           ],
         ),
       ),
@@ -238,7 +200,7 @@ class TkStatTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.text)),
+          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text)),
           if (caption != null) ...[
             const SizedBox(height: 2),
             Text(caption!, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
@@ -348,7 +310,7 @@ class TkSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     OutlineInputBorder b(Color c) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: c),
         );
     return TextField(
@@ -379,7 +341,7 @@ class TkEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconTile(icon: icon, color: AppColors.primary, size: 72),
+            IconTile(icon: icon, color: AppColors.primary, size: 64),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted)),
           ],

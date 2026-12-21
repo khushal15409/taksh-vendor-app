@@ -1,43 +1,116 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/di/injector.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../bloc/registration_cubit.dart';
+import '../bloc/registration_state.dart';
+import '../widgets/registration_form_model.dart';
 import '../widgets/register_business_step.dart';
 import '../widgets/register_details_step.dart';
 import '../widgets/register_kyc_step.dart';
 
 /// Vendor registration wizard: Business check, Shop & owner details, KYC, then success.
-class RegisterPage extends StatefulWidget {
+/// Same steps and checks as the vendor web panel's "Register as Vendor"; the vendor then waits for admin approval.
+class RegisterPage extends StatelessWidget {
   const RegisterPage({super.key});
 
   @override
-  State<RegisterPage> createState() => _RegisterPageState();
+  Widget build(BuildContext context) {
+    return BlocProvider<RegistrationCubit>(
+      create: (_) => sl<RegistrationCubit>()..loadStates(),
+      child: const _RegisterView(),
+    );
+  }
 }
 
-class _RegisterPageState extends State<RegisterPage> {
+class _RegisterView extends StatefulWidget {
+  const _RegisterView();
+
+  @override
+  State<_RegisterView> createState() => _RegisterViewState();
+}
+
+class _RegisterViewState extends State<_RegisterView> {
   static const List<String> _labels = <String>['Business check', 'Shop & owner details', 'KYC'];
 
+  final _model = RegistrationFormModel();
+  final _scroll = ScrollController();
   int _step = 0;
-  bool _submitting = false;
-  bool _done = false;
 
-  void _go(int s) => setState(() => _step = s);
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _model.dispose();
+    super.dispose();
+  }
 
-  Future<void> _submit() async {
-    setState(() => _submitting = true);
-    await Future<void>.delayed(const Duration(milliseconds: 1200));
-    if (!mounted) return;
-    setState(() {
-      _submitting = false;
-      _done = true;
-    });
+  void _go(int s) {
+    setState(() => _step = s);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _submit() {
+    final cubit = context.read<RegistrationCubit>();
+    final check = cubit.state.check;
+    if (check == null) {
+      _go(0); // step 1 has not been passed
+      return;
+    }
+    cubit.submit(_model.build(check, panVerified: cubit.state.pan.verified, bankVerified: cubit.state.bank.verified));
+  }
+
+  /// Step 1 passing fills and locks step 2; "Change" unlocks it (see RegistrationFormModel).
+  void _onState(BuildContext context, RegistrationState state) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+
+    final text = state.error;
+    if (text != null) {
+      // The server named the fields it refused: say so, and go to the step that has the first one.
+      final fields = state.fieldErrors;
+      final body = fields.isEmpty ? text : fields.values.take(4).join('\n');
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(fields.length > 1 ? '${fields.length} fields need your attention.\n$body' : body),
+          backgroundColor: AppColors.danger,
+          duration: const Duration(seconds: 6),
+        ),
+      );
+      if (fields.isNotEmpty) {
+        final steps = fields.keys.map(RegistrationFormModel.stepFor).toList()..sort();
+        _go(steps.first);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<RegistrationCubit, RegistrationState>(
+          listenWhen: (p, c) => p.noticeId != c.noticeId,
+          listener: _onState,
+        ),
+        BlocListener<RegistrationCubit, RegistrationState>(
+          listenWhen: (p, c) => p.check != c.check,
+          listener: (_, state) {
+            final check = state.check;
+            if (check != null) _model.applyCheck(check);
+          },
+        ),
+      ],
+      child: BlocBuilder<RegistrationCubit, RegistrationState>(
+        buildWhen: (p, c) => p.submitting != c.submitting || p.submitted != c.submitted,
+        builder: (context, state) => _scaffold(state),
+      ),
+    );
+  }
+
+  Widget _scaffold(RegistrationState state) {
+    final submitting = state.submitting;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -47,11 +120,12 @@ class _RegisterPageState extends State<RegisterPage> {
           onPressed: () => context.canPop() ? context.pop() : context.go(AppRoutes.login),
         ),
       ),
-      body: _done
-          ? _success()
+      body: state.submitted
+          ? _success(state.successMessage)
           : Stack(
               children: [
                 SingleChildScrollView(
+                  controller: _scroll,
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
@@ -71,17 +145,17 @@ class _RegisterPageState extends State<RegisterPage> {
                             Visibility(
                               visible: _step == 0,
                               maintainState: true,
-                              child: RegisterBusinessStep(onNext: () => _go(1)),
+                              child: RegisterBusinessStep(model: _model, onNext: () => _go(1)),
                             ),
                             Visibility(
                               visible: _step == 1,
                               maintainState: true,
-                              child: RegisterDetailsStep(onNext: () => _go(2), onBack: () => _go(0)),
+                              child: RegisterDetailsStep(model: _model, onNext: () => _go(2), onBack: () => _go(0)),
                             ),
                             Visibility(
                               visible: _step == 2,
                               maintainState: true,
-                              child: RegisterKycStep(onSubmit: _submit, onBack: () => _go(1)),
+                              child: RegisterKycStep(model: _model, onSubmit: _submit, onBack: () => _go(1)),
                             ),
                           ],
                         ),
@@ -89,7 +163,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     ],
                   ),
                 ),
-                if (_submitting)
+                if (submitting)
                   Container(
                     color: Colors.white.withOpacity(0.85),
                     alignment: Alignment.center,
@@ -126,7 +200,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     : Text('${i + 1}',
                         style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: active ? Colors.white : AppColors.textMuted)),
               ),
               const SizedBox(height: 6),
@@ -134,7 +208,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                       fontSize: 11,
-                      fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w600,
                       color: active ? AppColors.slate900 : AppColors.textMuted)),
             ],
           ),
@@ -155,7 +229,7 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  Widget _success() {
+  Widget _success(String? serverMessage) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(28),
@@ -170,12 +244,12 @@ class _RegisterPageState extends State<RegisterPage> {
             ),
             const SizedBox(height: 20),
             const Text('Registration submitted',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.slate900)),
             const SizedBox(height: 10),
-            const Text(
-              'Your details are waiting for admin approval. We will notify you once your shop is approved. This usually takes 1-2 working days.',
+            Text(
+              '${serverMessage ?? 'Vendor registration successful. Waiting for admin approval.'}\n\nOnce your shop is approved you can log in with your mobile number.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, height: 1.5, color: AppColors.slate500),
+              style: const TextStyle(fontSize: 14, height: 1.5, color: AppColors.slate500),
             ),
             const SizedBox(height: 24),
             SizedBox(

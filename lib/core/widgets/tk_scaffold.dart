@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/auth/presentation/bloc/auth_event.dart';
 import '../routing/app_routes.dart';
 import '../theme/app_colors.dart';
 import 'menu_items.dart';
 
-/// Page frame of the redesigned vendor app.
+/// Page frame, styled like the vendor web panel: a flat white header (logo, bell, profile) with a
+/// thin border, a light grey page, white cards, and a white bottom bar whose active tab is tinted orange.
 ///
-/// Root pages (isRoot: true): blue sky header (Taksh logo + "Vendor App" tag, bell,
-/// avatar), a rounded light sheet holding the page, and a rounded bottom bar with
-/// Dashboard / Products / Inventory / Orders / Reviews / More. "More" opens a grouped
-/// popup from the bottom right. No side drawer.
-///
+/// Root pages (isRoot: true): header + page title + bottom bar with Dashboard / Products / Inventory /
+/// Orders / Reviews / More ("More" opens a grouped menu). No side drawer.
 /// Detail / form pages (isRoot: false): plain app bar with a back button.
 class TkScaffold extends StatelessWidget {
   const TkScaffold({
@@ -50,6 +52,7 @@ class TkScaffold extends StatelessWidget {
         backgroundColor: backgroundColor ?? AppColors.background,
         appBar: AppBar(
           title: Text(title),
+          systemOverlayStyle: SystemUiOverlayStyle.dark,
           shape: const Border(bottom: BorderSide(color: AppColors.borderHeader)),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
@@ -63,162 +66,89 @@ class TkScaffold extends StatelessWidget {
       );
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.skyTop,
-      body: Column(
-        children: [
-          const _SkyHeader(),
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [AppColors.sheetTop, Colors.white],
-                ),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-              ),
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-                child: Column(
-                  children: [
-                    if (topExtra != null)
-                      Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 0), child: topExtra),
-                    Stack(
-                      children: [
-                        const Positioned(
-                          right: 24,
-                          top: 4,
-                          child: Icon(Icons.shopping_bag_outlined, size: 84, color: Color(0x1F2B95EE)),
-                        ),
-                        Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 16, 10),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  title,
-                                  style: const TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.slate900,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Container(
-                                  width: 36,
-                                  height: 3,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primary,
-                                    borderRadius: BorderRadius.circular(2),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          ...actions,
-                        ],
-                      ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: backgroundColor ?? AppColors.background,
+        body: Column(
+          children: [
+            const _TopBar(),
+            if (topExtra != null) Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 0), child: topExtra),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.slate900),
                     ),
-                      ],
-                    ),
-                    if (showCatalogueSwitches)
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(16, 0, 16, 10),
-                        child: CatalogueSwitchesBar(),
-                      ),
-                    if (bottom != null) bottom!,
-                    Expanded(child: body),
-                  ],
-                ),
+                  ),
+                  ...actions,
+                ],
               ),
             ),
-          ),
-        ],
+            if (showCatalogueSwitches)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: CatalogueSwitchesBar(),
+              ),
+            if (bottom != null) bottom!,
+            Expanded(child: body),
+          ],
+        ),
+        floatingActionButton: floatingActionButton,
+        bottomNavigationBar: TkBottomNav(currentRoute: route),
       ),
-      floatingActionButton: floatingActionButton,
-      bottomNavigationBar: TkBottomNav(currentRoute: route),
     );
   }
 }
 
-/// Blue sky background with soft clouds, logo, bell and avatar.
-class _SkyHeader extends StatelessWidget {
-  const _SkyHeader();
+/// Flat white header like the web panel's: logo on the left, bell and profile on the right.
+class _TopBar extends StatelessWidget {
+  const _TopBar();
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
-        color: AppColors.skyTop,
-        image: DecorationImage(
-          image: AssetImage('assets/images/header_bg.jpg'),
-          fit: BoxFit.cover,
-          alignment: Alignment.bottomCenter,
-        ),
+        color: Colors.white,
+        border: Border(bottom: BorderSide(color: AppColors.borderHeader)),
       ),
-      child: Stack(
-        children: [
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 34),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Image.asset('assets/images/logo.png', height: 44, filterQuality: FilterQuality.high),
-                      const SizedBox(height: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Text(
-                          'Vendor App',
-                          style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  const _BellButton(),
-                  const SizedBox(width: 10),
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(3, 3, 8, 3),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.6)),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Row(
+            children: [
+              Image.asset('assets/images/logo.png', height: 34, filterQuality: FilterQuality.high),
+              const Spacer(),
+              const _BellButton(),
+              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.fromLTRB(3, 3, 8, 3),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircleAvatar(
+                      radius: 16,
+                      backgroundColor: AppColors.slateBg,
+                      backgroundImage: AssetImage('assets/images/avatar_placeholder.png'),
                     ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        CircleAvatar(
-                          radius: 19,
-                          backgroundColor: Colors.white,
-                          backgroundImage: AssetImage('assets/images/avatar_placeholder.png'),
-                        ),
-                        SizedBox(width: 2),
-                        Icon(Icons.keyboard_arrow_down, size: 18, color: Colors.white),
-                      ],
-                    ),
-                  ),
-                ],
+                    SizedBox(width: 2),
+                    Icon(Icons.keyboard_arrow_down, size: 18, color: AppColors.slate500),
+                  ],
+                ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -236,26 +166,26 @@ class _BellButton extends StatelessWidget {
           customBorder: const CircleBorder(),
           onTap: () => context.push(AppRoutes.notifications),
           child: Container(
-            width: 46,
-            height: 46,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.25),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.6)),
+              color: Colors.white,
+              border: Border.all(color: AppColors.line),
             ),
-            child: const Icon(Icons.notifications_none, size: 24, color: Colors.white),
+            child: const Icon(Icons.notifications_none, size: 21, color: AppColors.slate700),
           ),
         ),
         Positioned(
-          right: -2,
-          top: -4,
+          right: -3,
+          top: -3,
           child: Container(
-            constraints: const BoxConstraints(minWidth: 20),
-            height: 20,
-            padding: const EdgeInsets.symmetric(horizontal: 5),
-            decoration: BoxDecoration(color: AppColors.danger, borderRadius: BorderRadius.circular(10)),
+            constraints: const BoxConstraints(minWidth: 17),
+            height: 17,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(color: AppColors.danger, borderRadius: BorderRadius.circular(9)),
             alignment: Alignment.center,
-            child: const Text('3', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+            child: const Text('3', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
           ),
         ),
       ],
@@ -263,7 +193,7 @@ class _BellButton extends StatelessWidget {
   }
 }
 
-/// "Standard" and "30 min" catalogue switches (same function as before, new look).
+/// "Standard" and "30 min" catalogue switches (same function as before, web-panel look).
 class CatalogueSwitchesBar extends StatefulWidget {
   const CatalogueSwitchesBar({super.key});
 
@@ -289,28 +219,28 @@ class _CatalogueSwitchesBarState extends State<CatalogueSwitchesBar> {
   Widget _pill(String label, bool on, ValueChanged<bool> onChanged) {
     final color = on ? AppColors.successDeep : AppColors.danger;
     return InkWell(
-      borderRadius: BorderRadius.circular(40),
+      borderRadius: BorderRadius.circular(22),
       onTap: () => onChanged(!on),
       child: Container(
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(40),
-          boxShadow: const [BoxShadow(color: Color(0x140F172A), blurRadius: 10, offset: Offset(0, 3))],
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppColors.line),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 38,
-              height: 22,
+              width: 34,
+              height: 20,
               padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(11)),
+              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
               alignment: on ? Alignment.centerRight : Alignment.centerLeft,
               child: Container(
-                width: 18,
-                height: 18,
+                width: 16,
+                height: 16,
                 decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
               ),
             ),
@@ -323,7 +253,7 @@ class _CatalogueSwitchesBarState extends State<CatalogueSwitchesBar> {
   }
 }
 
-/// Rounded bottom bar: 5 tabs + "More" popup.
+/// Bottom bar: 5 tabs + "More" menu. White, thin top border; the active tab is tinted orange (as on the web panel).
 class TkBottomNav extends StatelessWidget {
   const TkBottomNav({super.key, required this.currentRoute});
   final String currentRoute;
@@ -336,7 +266,7 @@ class TkBottomNav extends StatelessWidget {
     _Tab('Reviews', Icons.star_outline, Icons.star, AppRoutes.reviews),
   ];
 
-  /// "More" menu groups, separated by dividers like the design.
+  /// "More" menu groups, separated by dividers.
   static const List<List<String>> _moreGroups = [
     [AppRoutes.kpi, AppRoutes.attributes, AppRoutes.supplies],
     [AppRoutes.returns, AppRoutes.wallet, AppRoutes.bank],
@@ -352,22 +282,22 @@ class TkBottomNav extends StatelessWidget {
 
     final entries = <PopupMenuEntry<String>>[];
     for (var g = 0; g < _moreGroups.length; g++) {
-      if (g > 0) entries.add(const PopupMenuDivider(height: 10));
+      if (g > 0) entries.add(const PopupMenuDivider(height: 8));
       for (final r in _moreGroups[g]) {
         final m = byRoute(r);
         final active = currentRoute == r;
         entries.add(
           PopupMenuItem<String>(
             value: r,
-            height: 48,
+            height: 44,
             child: Row(
               children: [
-                IconTile(icon: m.icon, color: active ? AppColors.primary : m.color, size: 34),
+                IconTile(icon: m.icon, color: active ? AppColors.primary : m.color, size: 32),
                 const SizedBox(width: 12),
                 Text(
                   m.label,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 14,
                     fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                     color: active ? AppColors.primary : AppColors.slate900,
                   ),
@@ -378,27 +308,27 @@ class TkBottomNav extends StatelessWidget {
         );
       }
     }
-    entries.add(const PopupMenuDivider(height: 10));
+    entries.add(const PopupMenuDivider(height: 8));
     entries.add(
       const PopupMenuItem<String>(
         value: AppRoutes.login,
-        height: 48,
+        height: 44,
         child: Row(
           children: [
-            IconTile(icon: Icons.logout, color: Color(0xFFEF2D2D), size: 34),
+            IconTile(icon: Icons.logout, color: AppColors.danger, size: 32),
             SizedBox(width: 12),
-            Text('Logout', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.danger)),
+            Text('Logout', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.danger)),
           ],
         ),
       ),
     );
 
     return Container(
-      padding: EdgeInsets.fromLTRB(10, 10, 10, bottomPad > 10 ? bottomPad : 10),
+      padding: EdgeInsets.fromLTRB(8, 6, 8, bottomPad > 6 ? bottomPad : 6),
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        boxShadow: [BoxShadow(color: Color(0x1A0F172A), blurRadius: 24, offset: Offset(0, -6))],
+        border: Border(top: BorderSide(color: AppColors.borderHeader)),
+        boxShadow: [BoxShadow(color: Color(0x0F0F172A), blurRadius: 12, offset: Offset(0, -2))],
       ),
       child: Row(
         children: [
@@ -419,13 +349,17 @@ class TkBottomNav extends StatelessWidget {
               position: PopupMenuPosition.over,
               offset: const Offset(0, -8),
               color: Colors.white,
-              elevation: 12,
+              elevation: 8,
               shadowColor: const Color(0x330F172A),
-              constraints: const BoxConstraints.tightFor(width: 250),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+              constraints: const BoxConstraints.tightFor(width: 240),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: AppColors.line),
+              ),
               onSelected: (route) {
                 if (route == AppRoutes.login) {
-                  context.go(AppRoutes.login);
+                  // Logout: clears the token on the server and the phone; the router returns to login.
+                  context.read<AuthBloc>().add(const AuthLogoutRequested());
                 } else if (route != currentRoute) {
                   context.go(route);
                 }
@@ -470,15 +404,15 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.primary : AppColors.slate900;
+    final color = active ? AppColors.primary : AppColors.slate500;
     return InkWell(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 6),
         decoration: BoxDecoration(
           color: active ? AppColors.primarySoft : Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -486,14 +420,14 @@ class _NavItem extends StatelessWidget {
             Stack(
               clipBehavior: Clip.none,
               children: [
-                Icon(icon, size: 26, color: color),
+                Icon(icon, size: 23, color: color),
                 if (dot)
                   Positioned(
                     right: -2,
                     top: -2,
                     child: Container(
-                      width: 9,
-                      height: 9,
+                      width: 8,
+                      height: 8,
                       decoration: BoxDecoration(
                         color: AppColors.danger,
                         shape: BoxShape.circle,
@@ -503,13 +437,13 @@ class _NavItem extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 11.5,
                 fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                 color: color,
               ),

@@ -316,7 +316,7 @@ class _SuppliesPageState extends State<SuppliesPage> {
           Text(value,
               style: TextStyle(
                   fontSize: 14,
-                  fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
+                  fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
                   color: AppColors.slate900)),
         ],
       ),

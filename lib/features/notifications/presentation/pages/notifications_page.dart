@@ -66,7 +66,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 36),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    shape: const StadiumBorder(),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                   child: const Text('Mark all as read', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                 ),
@@ -88,14 +88,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Widget _chip(int i) {
     final on = i == _filter;
     return InkWell(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(10),
       onTap: () => setState(() => _filter = i),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: on ? AppColors.slate900 : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: on ? AppColors.slate900 : AppColors.borderSoft),
+          color: on ? AppColors.primary : Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: on ? AppColors.primary : AppColors.line),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -109,7 +109,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 height: 16,
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(8)),
+                decoration: BoxDecoration(color: on ? Colors.white.withValues(alpha: 0.3) : AppColors.primary, borderRadius: BorderRadius.circular(8)),
                 child: Text('$_unread',
                     style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white)),
               ),
