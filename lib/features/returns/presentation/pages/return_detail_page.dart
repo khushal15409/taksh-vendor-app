@@ -1,0 +1,180 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/routing/app_routes.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/widgets.dart';
+import '../../../orders/presentation/widgets/money.dart';
+import '../../../orders/presentation/widgets/price_split.dart';
+import '../../data/mock/returns_mock.dart';
+import '../../domain/entities/return_order.dart';
+
+class ReturnDetailPage extends StatelessWidget {
+  const ReturnDetailPage({super.key, required this.returnId});
+  final String returnId;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = findReturn(returnId);
+    if (r == null) {
+      return const TkScaffold(
+        title: 'Return',
+        route: AppRoutes.returns,
+        isRoot: false,
+        body: TkEmptyState(message: 'This return could not be found.'),
+      );
+    }
+    final charge = r.returnCharge * r.qty;
+    final tone = r.arrived ? AppColors.success : AppColors.info;
+    return TkScaffold(
+      title: 'Return for order ${r.orderNumber}',
+      route: AppRoutes.returns,
+      isRoot: false,
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text('Approved ${r.approvedAt}', style: const TextStyle(fontSize: 13, color: AppColors.slate500)),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: tone.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: tone.withValues(alpha: 0.35)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  r.arrived ? 'This return is back with you' : 'This return is on its way to you',
+                  style: TextStyle(fontWeight: FontWeight.w700, color: tone),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  r.arrived
+                      ? 'The item has reached you. Check it against the reason below.'
+                      : 'Admin has approved it and the pickup is under way. Nothing for you to do until it arrives.',
+                  style: const TextStyle(fontSize: 13, color: AppColors.slate700),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const TkSectionTitle('The item'),
+          TkCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _field('Product', r.product, sub: r.options),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(child: _field('SKU', r.sku)),
+                    Expanded(child: _field('Quantity', '${r.qty}')),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _field('Why it came back', r.reason.isEmpty ? 'No reason given' : r.reason),
+                if (r.qcStatus != null) ...[
+                  const SizedBox(height: 12),
+                  _field(
+                    'Checked on arrival',
+                    '${_capital(r.qcStatus!)}${r.qcNotes == null ? '' : ' - ${r.qcNotes}'}',
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const TkSectionTitle('Money on this return'),
+          TkCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('ORDER ITEM PRICE',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.5, color: AppColors.slate500)),
+                const SizedBox(height: 6),
+                PriceSplit(youGet: r.youGet, selling: r.selling, charge: r.takshCharge),
+                const Divider(height: 24),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text('Return charge', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.slate700)),
+                    ),
+                    Text(
+                      charge > 0 ? '-${rupees(charge)}' : '-',
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFFDC2626)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const TkSectionTitle('Progress'),
+          TkCard(child: _Progress(steps: r.steps)),
+        ],
+      ),
+    );
+  }
+
+  static String _capital(String s) => s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
+
+  static Widget _field(String label, String value, {String sub = ''}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label.toUpperCase(),
+            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.5, color: AppColors.slate500)),
+        const SizedBox(height: 3),
+        Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.slate900)),
+        if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
+      ],
+    );
+  }
+}
+
+class _Progress extends StatelessWidget {
+  const _Progress({required this.steps});
+  final List<ReturnStep> steps;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (var i = 0; i < steps.length; i++)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Column(
+                children: [
+                  Container(
+                    width: 14,
+                    height: 14,
+                    margin: const EdgeInsets.only(top: 3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: steps[i].at != null ? AppColors.success : Colors.white,
+                      border: Border.all(color: steps[i].at != null ? AppColors.success : AppColors.border, width: 2),
+                    ),
+                  ),
+                  if (i != steps.length - 1) Container(width: 2, height: 34, color: AppColors.borderSoft),
+                ],
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(steps[i].label,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.slate900)),
+                    Text(steps[i].at ?? 'Not yet', style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
