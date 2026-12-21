@@ -2,8 +2,8 @@
 class ApiConstants {
   ApiConstants._();
 
-  /// The staging admin API. Every call in the app goes here.
-  static const String baseUrl = 'https://dev-admin.takshallinone.in/api';
+  /// The production admin API. Every call in the app goes here.
+  static const String baseUrl = 'https://taksh-admin.takshallinone.in/api';
 
   static const Duration connectTimeout = Duration(seconds: 30);
   static const Duration receiveTimeout = Duration(seconds: 30);
