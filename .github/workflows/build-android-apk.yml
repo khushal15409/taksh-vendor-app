@@ -12,10 +12,10 @@ on:
       mode:
         description: "Build mode"
         type: choice
-        default: debug
+        default: release
         options:
-          - debug
           - release
+          - debug
   push:
     branches:
       - main
@@ -32,8 +32,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      # Push builds (no inputs) default to a debug APK.
-      MODE: ${{ inputs.mode || 'debug' }}
+      # Push builds (no inputs) default to a small release APK.
+      MODE: ${{ inputs.mode || 'release' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -72,21 +72,27 @@ jobs:
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
+      # Release = tree-shaken, R8-shrunk, obfuscated. --split-per-abi makes one small APK per
+      # CPU type instead of one fat APK holding all of them (a phone installs just one).
       - name: Build APK
-        run: flutter build apk --$MODE -t lib/main.dart
+        run: |
+          mkdir -p build/symbols
+          if [ "$MODE" = "release" ]; then
+            flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols -t lib/main.dart
+          else
+            flutter build apk --debug -t lib/main.dart
+          fi
 
       - name: Verify APK
         run: |
-          APK="build/app/outputs/flutter-apk/app-$MODE.apk"
-          test -s "$APK" || { echo "APK missing or empty: $APK"; exit 1; }
-          ls -l "$APK"
-          sha256sum "$APK"
+          ls -lh build/app/outputs/flutter-apk/*.apk
+          for f in build/app/outputs/flutter-apk/*.apk; do test -s "$f" || { echo "Empty APK: $f"; exit 1; }; done
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: taksh-vendor-${{ env.MODE }}-apk-${{ github.run_number }}
-          path: build/app/outputs/flutter-apk/app-${{ env.MODE }}.apk
+          path: build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
           retention-days: 7
 
@@ -96,11 +102,18 @@ jobs:
         run: |
           TAG="build-vendor-${MODE}-${GITHUB_RUN_NUMBER}"
           VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}')
-          NAMED="taksh-vendor-${MODE}-v${VERSION}-${GITHUB_RUN_NUMBER}.apk"
-          # taksh-vendor.apk keeps a fixed name for the /releases/latest/download/ URL.
-          cp "build/app/outputs/flutter-apk/app-$MODE.apk" taksh-vendor.apk
-          cp "build/app/outputs/flutter-apk/app-$MODE.apk" "$NAMED"
-          gh release create "$TAG" taksh-vendor.apk "$NAMED" \
+          OUT=build/app/outputs/flutter-apk
+          mkdir -p dist
+          if [ "$MODE" = "release" ]; then
+            # Most phones are arm64. taksh-vendor.apk keeps a fixed name for
+            # /releases/latest/download/taksh-vendor.apk; older 32-bit phones use the armeabi-v7a file.
+            cp "$OUT/app-arm64-v8a-release.apk" dist/taksh-vendor.apk
+            cp "$OUT/app-arm64-v8a-release.apk" "dist/taksh-vendor-arm64-v${VERSION}-${GITHUB_RUN_NUMBER}.apk"
+            cp "$OUT/app-armeabi-v7a-release.apk" "dist/taksh-vendor-armv7-v${VERSION}-${GITHUB_RUN_NUMBER}.apk"
+          else
+            cp "$OUT/app-debug.apk" dist/taksh-vendor.apk
+          fi
+          gh release create "$TAG" dist/*.apk \
             --target "$GITHUB_SHA" \
             --title "Taksh Vendor ${MODE} #${GITHUB_RUN_NUMBER} (v${VERSION})" \
             --notes "Mode: ${MODE} | Commit: ${GITHUB_SHA}" \

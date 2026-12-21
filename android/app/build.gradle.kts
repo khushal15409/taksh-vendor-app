@@ -29,6 +29,11 @@ android {
             // TODO: add a real upload keystore (android/key.properties) before a Play Store
             // release. Until then release builds use the debug key (test APKs only).
             signingConfig = signingConfigs.getByName("debug")
+
+            // R8 code shrinking + resource shrinking: smaller APK, no change to behaviour.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
