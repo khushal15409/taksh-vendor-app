@@ -90,6 +90,8 @@ class _ProductsPageState extends State<ProductsPage> {
                   ],
                   selected: _tab,
                   onChanged: (i) => setState(() => _tab = i),
+                  icons: const [Icons.hourglass_top_rounded, Icons.check_circle_outline, Icons.cancel_outlined],
+                  colors: const [AppColors.warning, AppColors.success, AppColors.danger],
                 ),
                 const SizedBox(height: 10),
                 TkSearchField(
@@ -233,7 +235,10 @@ class _ProductsPageState extends State<ProductsPage> {
     final quickColor = p.isQuick ? AppColors.primaryDark : AppColors.slate500;
     return Opacity(
       opacity: hidden ? 0.7 : 1,
-      child: TkCard(
+      child: AccentCard(
+        accent: p.status == ProductStatus.active
+            ? AppColors.success
+            : (p.status == ProductStatus.pending ? AppColors.warning : AppColors.danger),
         padding: const EdgeInsets.all(14),
         onTap: () => context.push(AppRoutes.productDetailOf(p.id)),
         child: Column(

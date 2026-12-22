@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../dashboard/presentation/widgets/order_status_grid.dart';
 import '../../data/mock/product_mock.dart';
 import '../../domain/entities/product.dart';
 import '../widgets/price_breakup.dart';
@@ -175,14 +176,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         ? AppColors.success
         : (p.status == ProductStatus.pending ? AppColors.warning : AppColors.danger);
     final from = p.variants.isEmpty ? null : p.minSelling;
-    return Container(
+    return AccentCard(
+      accent: color,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEDF2F7)),
-        boxShadow: const [BoxShadow(color: Color(0x0F0F172A), blurRadius: 24, offset: Offset(0, 8))],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../data/mock/dashboard_mock.dart';
 import '../../domain/entities/vendor_order.dart';
 import '../widgets/order_action_sheets.dart';
@@ -118,6 +120,12 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
 
+  /// "Welcome, <name>" for the signed-in vendor (just "Welcome" until the name is known).
+  String _welcomeTitle(BuildContext context) {
+    final name = context.watch<AuthBloc>().state.session?.displayName.trim() ?? '';
+    return name.isEmpty ? 'Welcome' : 'Welcome, $name';
+  }
+
   @override
   Widget build(BuildContext context) {
     final selected = _tabs[_tab];
@@ -127,7 +135,7 @@ class _DashboardPageState extends State<DashboardPage> {
         .toList();
 
     return TkScaffold(
-      title: 'Order Management',
+      title: _welcomeTitle(context),
       route: AppRoutes.dashboard,
       isRoot: true,
       showCatalogueSwitches: true,
@@ -144,6 +152,15 @@ class _DashboardPageState extends State<DashboardPage> {
                   counts: [for (final t in _tabs) _count(t)],
                   selected: _tab,
                   onChanged: (i) => setState(() => _tab = i),
+                  icons: const [
+                    Icons.notifications_active_outlined,
+                    Icons.check_circle_outline,
+                    Icons.inventory_2_outlined,
+                    Icons.local_shipping_outlined,
+                    Icons.task_alt,
+                    Icons.cancel_outlined,
+                  ],
+                  colors: [for (final t in _tabs) orderStatusColor(t)],
                 ),
                 const SizedBox(height: 10),
                 Row(

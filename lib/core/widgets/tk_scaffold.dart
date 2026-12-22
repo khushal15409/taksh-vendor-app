@@ -79,9 +79,23 @@ class TkScaffold extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      title,
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.slate900),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 4,
+                          height: 22,
+                          decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(2)),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.slate900),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   ...actions,
@@ -104,7 +118,8 @@ class TkScaffold extends StatelessWidget {
   }
 }
 
-/// Flat white header like the web panel's: logo on the left, bell and profile on the right.
+/// Header: soft white-to-cream gradient, logo on the left, bell and profile ring on the right,
+/// and a thin orange gradient line along the bottom edge.
 class _TopBar extends StatelessWidget {
   const _TopBar();
 
@@ -113,41 +128,56 @@ class _TopBar extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: AppColors.borderHeader)),
+        gradient: LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [Colors.white, Color(0xFFFFF6E8)],
+        ),
+        boxShadow: [BoxShadow(color: Color(0x120F172A), blurRadius: 14, offset: Offset(0, 4))],
       ),
       child: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: Row(
-            children: [
-              Image.asset('assets/images/logo.png', height: 34, filterQuality: FilterQuality.high),
-              const Spacer(),
-              const _BellButton(),
-              const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.fromLTRB(3, 3, 8, 3),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: AppColors.line),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircleAvatar(
-                      radius: 16,
-                      backgroundColor: AppColors.slateBg,
-                      backgroundImage: AssetImage('assets/images/avatar_placeholder.png'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Row(
+                children: [
+                  Image.asset('assets/images/logo.png', height: 34, filterQuality: FilterQuality.high),
+                  const Spacer(),
+                  const _BellButton(),
+                  const SizedBox(width: 12),
+                  Container(
+                    padding: const EdgeInsets.all(2.5),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [AppColors.primary, Color(0xFFFFC65C)],
+                      ),
                     ),
-                    SizedBox(width: 2),
-                    Icon(Icons.keyboard_arrow_down, size: 18, color: AppColors.slate500),
-                  ],
-                ),
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                      child: const CircleAvatar(
+                        radius: 15,
+                        backgroundColor: AppColors.slateBg,
+                        backgroundImage: AssetImage('assets/images/avatar_placeholder.png'),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            Container(
+              height: 3,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(colors: [AppColors.primary, Color(0xFFFFC65C), AppColors.primarySoft]),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -163,17 +193,17 @@ class _BellButton extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         InkWell(
-          customBorder: const CircleBorder(),
+          borderRadius: BorderRadius.circular(12),
           onTap: () => context.push(AppRoutes.notifications),
           child: Container(
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white,
-              border: Border.all(color: AppColors.line),
+              borderRadius: BorderRadius.circular(12),
+              color: AppColors.primarySoft,
+              border: Border.all(color: const Color(0xFFFFE2B8)),
             ),
-            child: const Icon(Icons.notifications_none, size: 21, color: AppColors.slate700),
+            child: const Icon(Icons.notifications_none, size: 21, color: AppColors.primaryDark),
           ),
         ),
         Positioned(
@@ -275,7 +305,6 @@ class TkBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = _tabs.map((t) => t.route).toSet();
     final bottomPad = MediaQuery.of(context).padding.bottom;
 
     VendorMenuItem byRoute(String r) => vendorMenu.firstWhere((m) => m.route == r);
@@ -323,57 +352,141 @@ class TkBottomNav extends StatelessWidget {
       ),
     );
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(8, 6, 8, bottomPad > 6 ? bottomPad : 6),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: AppColors.borderHeader)),
-        boxShadow: [BoxShadow(color: Color(0x0F0F172A), blurRadius: 12, offset: Offset(0, -2))],
-      ),
-      child: Row(
-        children: [
-          for (final t in _tabs)
-            Expanded(
-              child: _NavItem(
-                label: t.label,
-                icon: currentRoute == t.route ? t.activeIcon : t.icon,
-                active: currentRoute == t.route,
-                dot: t.dot,
-                onTap: () {
-                  if (currentRoute != t.route) context.go(t.route);
-                },
-              ),
-            ),
-          Expanded(
-            child: PopupMenuButton<String>(
-              position: PopupMenuPosition.over,
-              offset: const Offset(0, -8),
-              color: Colors.white,
-              elevation: 8,
-              shadowColor: const Color(0x330F172A),
-              constraints: const BoxConstraints.tightFor(width: 240),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: AppColors.line),
-              ),
-              onSelected: (route) {
-                if (route == AppRoutes.login) {
-                  // Logout: clears the token on the server and the phone; the router returns to login.
-                  context.read<AuthBloc>().add(const AuthLogoutRequested());
-                } else if (route != currentRoute) {
-                  context.go(route);
-                }
-              },
-              itemBuilder: (_) => entries,
-              child: _NavItem(
-                label: 'More',
-                icon: Icons.apps,
-                active: !primary.contains(currentRoute) && currentRoute.isNotEmpty,
-                onTap: null,
-              ),
-            ),
-          ),
-        ],
+    const barHeight = 66.0;
+    const lift = 16.0;
+    final count = _tabs.length + 1; // 5 tabs + More
+    var selected = _tabs.indexWhere((t) => t.route == currentRoute);
+    if (selected < 0) selected = currentRoute.isNotEmpty ? count - 1 : -1; // a "More" page lights More
+    const gradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFFFFB63D), AppColors.primary],
+    );
+
+    // Same floating dock as the shopping app: rounded card, with a gradient bubble that slides
+    // under the active tab and a small glowing bar above it.
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, bottomPad > 0 ? bottomPad : 10),
+      child: SizedBox(
+        height: barHeight + lift,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final slot = constraints.maxWidth / count;
+            final show = selected >= 0;
+            final at = selected < 0 ? 0 : selected;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: barHeight,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(26),
+                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.10)),
+                      boxShadow: [
+                        BoxShadow(color: AppColors.primary.withValues(alpha: 0.16), blurRadius: 24, offset: const Offset(0, 8)),
+                        BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 6, offset: const Offset(0, 2)),
+                      ],
+                    ),
+                  ),
+                ),
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 380),
+                  curve: Curves.easeOutBack,
+                  left: slot * at + (slot - 26) / 2,
+                  bottom: barHeight - 4,
+                  width: 26,
+                  height: 4,
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 200),
+                    opacity: show ? 1 : 0,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(4),
+                        gradient: const LinearGradient(colors: [Color(0xFFFFB63D), AppColors.primary]),
+                        boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.5), blurRadius: 8)],
+                      ),
+                    ),
+                  ),
+                ),
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 380),
+                  curve: Curves.easeOutBack,
+                  left: slot * at + (slot - 42) / 2,
+                  bottom: barHeight - 42,
+                  width: 42,
+                  height: 34,
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 200),
+                    opacity: show ? 1 : 0,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        gradient: gradient,
+                        boxShadow: [
+                          BoxShadow(color: AppColors.primary.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 4)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < _tabs.length; i++)
+                        Expanded(
+                          child: _NavItem(
+                            label: _tabs[i].label,
+                            icon: selected == i ? _tabs[i].activeIcon : _tabs[i].icon,
+                            active: selected == i,
+                            dot: _tabs[i].dot,
+                            barHeight: barHeight,
+                            onTap: () {
+                              if (currentRoute != _tabs[i].route) context.go(_tabs[i].route);
+                            },
+                          ),
+                        ),
+                      Expanded(
+                        child: PopupMenuButton<String>(
+                          position: PopupMenuPosition.over,
+                          offset: const Offset(0, -8),
+                          color: Colors.white,
+                          elevation: 8,
+                          shadowColor: const Color(0x330F172A),
+                          constraints: const BoxConstraints.tightFor(width: 240),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: const BorderSide(color: AppColors.line),
+                          ),
+                          onSelected: (route) {
+                            if (route == AppRoutes.login) {
+                              // Logout: clears the token on the server and the phone; the router returns to login.
+                              context.read<AuthBloc>().add(const AuthLogoutRequested());
+                            } else if (route != currentRoute) {
+                              context.go(route);
+                            }
+                          },
+                          itemBuilder: (_) => entries,
+                          child: _NavItem(
+                            label: 'More',
+                            icon: Icons.apps,
+                            active: selected == count - 1,
+                            barHeight: barHeight,
+                            onTap: null,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -394,58 +507,73 @@ class _NavItem extends StatelessWidget {
     required this.icon,
     required this.active,
     required this.onTap,
+    required this.barHeight,
     this.dot = false,
   });
   final String label;
   final IconData icon;
   final bool active;
   final bool dot;
+  final double barHeight;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.primary : AppColors.slate500;
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
+    // The active icon is white because the gradient bubble sits behind it.
+    final iconColor = active ? Colors.white : AppColors.slate500;
+    final textColor = active ? AppColors.primaryDark : AppColors.slate500;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        decoration: BoxDecoration(
-          color: active ? AppColors.primarySoft : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-        ),
+      child: SizedBox(
+        height: barHeight,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Icon(icon, size: 23, color: color),
-                if (dot)
-                  Positioned(
-                    right: -2,
-                    top: -2,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: AppColors.danger,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 1.5),
-                      ),
-                    ),
+            SizedBox(
+              height: 34,
+              child: Center(
+                child: AnimatedScale(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutBack,
+                  scale: active ? 1.08 : 1,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Icon(icon, size: 23, color: iconColor),
+                      if (dot)
+                        Positioned(
+                          right: -2,
+                          top: -2,
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: AppColors.danger,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 1.5),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-              ],
+                ),
+              ),
             ),
             const SizedBox(height: 3),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                color: color,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                    color: textColor,
+                  ),
+                ),
               ),
             ),
           ],
