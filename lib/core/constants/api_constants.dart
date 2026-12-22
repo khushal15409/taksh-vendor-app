@@ -24,6 +24,16 @@ class ApiConstants {
   static const String regVerifyBank = '/vendor/registration/verify/bank';
   static const String regSubmit = '/vendor/registration/register';
 
+  // Order management (same actions as the vendor web panel's dashboard and order pages)
+  static const String orders = '/vendor/orders';
+  static const String orderCounts = '/vendor/orders/counts';
+  static String orderOf(Object id) => '/vendor/orders/$id';
+  static String orderAccept(Object id) => '/vendor/orders/$id/accept';
+  static String orderReject(Object id) => '/vendor/orders/$id/reject';
+  static String orderImages(Object id) => '/vendor/orders/$id/images';
+  static String orderQr(Object id) => '/vendor/orders/$id/qr';
+  static String orderReady(Object id) => '/vendor/orders/$id/ready-to-ship';
+
   /// Uploads (photos of papers) can be slow on a mobile connection.
   static const Duration uploadTimeout = Duration(minutes: 3);
 }

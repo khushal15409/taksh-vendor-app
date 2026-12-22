@@ -45,8 +45,16 @@ Future<void> showQuickReadyDialog(BuildContext context, VoidCallback onConfirm) 
   );
 }
 
+/// What the Ready to Ship sheet collected: the packing photos (file paths), the QR text if any, and whether to print.
+class ReadyToShipInput {
+  const ReadyToShipInput({required this.imagePaths, this.qr, required this.printLabel});
+  final List<String> imagePaths;
+  final String? qr;
+  final bool printLabel;
+}
+
 /// Standard orders: 3-step Ready to Ship sheet (photos, QR, complete).
-Future<void> showReadyToShipSheet(BuildContext context, VendorOrder order, ValueChanged<bool> onComplete) {
+Future<void> showReadyToShipSheet(BuildContext context, VendorOrder order, ValueChanged<ReadyToShipInput> onComplete) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -209,7 +217,7 @@ class _RejectSheetState extends State<_RejectSheet> {
 class _ReadyToShipSheet extends StatefulWidget {
   const _ReadyToShipSheet({required this.order, required this.onComplete});
   final VendorOrder order;
-  final ValueChanged<bool> onComplete;
+  final ValueChanged<ReadyToShipInput> onComplete;
 
   @override
   State<_ReadyToShipSheet> createState() => _ReadyToShipSheetState();
@@ -218,7 +226,7 @@ class _ReadyToShipSheet extends StatefulWidget {
 class _ReadyToShipSheetState extends State<_ReadyToShipSheet> {
   final ImagePicker _picker = ImagePicker();
   final _qr = TextEditingController();
-  final List<String> _files = <String>[];
+  final List<XFile> _files = <XFile>[];
   int _step = 1;
   bool _scanning = false;
   bool _manual = false;
@@ -231,11 +239,17 @@ class _ReadyToShipSheetState extends State<_ReadyToShipSheet> {
 
   void _toast(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
+  ReadyToShipInput _input(bool printLabel) => ReadyToShipInput(
+        imagePaths: [for (final f in _files) f.path],
+        qr: _qr.text.trim().isEmpty ? null : _qr.text.trim(),
+        printLabel: printLabel,
+      );
+
   Future<void> _addPhoto() async {
     try {
       final f = await _picker.pickImage(source: ImageSource.camera);
       if (!mounted || f == null) return;
-      setState(() => _files.add(f.name));
+      setState(() => _files.add(f));
     } catch (_) {
       _toast('Camera is not available.');
     }
@@ -245,7 +259,7 @@ class _ReadyToShipSheetState extends State<_ReadyToShipSheet> {
     try {
       final f = await _picker.pickVideo(source: ImageSource.camera);
       if (!mounted || f == null) return;
-      setState(() => _files.add(f.name));
+      setState(() => _files.add(f));
     } catch (_) {
       _toast('Camera is not available.');
     }
@@ -329,7 +343,7 @@ class _ReadyToShipSheetState extends State<_ReadyToShipSheet> {
                 children: [
                   const Icon(Icons.image_outlined, size: 18, color: AppColors.slate500),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(_files[i], overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
+                  Expanded(child: Text(_files[i].name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
                   InkWell(onTap: () => setState(() => _files.removeAt(i)), child: const Icon(Icons.close, size: 18, color: AppColors.danger)),
                 ],
               ),
@@ -442,7 +456,7 @@ class _ReadyToShipSheetState extends State<_ReadyToShipSheet> {
           child: ElevatedButton(
             onPressed: () {
               Navigator.of(context).pop();
-              widget.onComplete(true);
+              widget.onComplete(_input(true));
             },
             child: const Text('Submit & print label'),
           ),
@@ -453,7 +467,7 @@ class _ReadyToShipSheetState extends State<_ReadyToShipSheet> {
           child: OutlinedButton(
             onPressed: () {
               Navigator.of(context).pop();
-              widget.onComplete(false);
+              widget.onComplete(_input(false));
             },
             child: const Text('Submit only'),
           ),

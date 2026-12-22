@@ -34,6 +34,8 @@ class VendorOrder {
     required this.amount,
     required this.items,
     required this.customer,
+    this.selling = 0,
+    this.charge = 0,
   });
 
   final int id;
@@ -47,6 +49,10 @@ class VendorOrder {
   final int items;
   final String customer;
 
+  /// Selling price and Taksh charge of the order (amount is what the shop gets).
+  final double selling;
+  final double charge;
+
   String get deliveryLabel => isQuick ? '30 min' : 'Standard';
 
   VendorOrder copyWith({OrderStatus? status}) => VendorOrder(
@@ -58,5 +64,7 @@ class VendorOrder {
         amount: amount,
         items: items,
         customer: customer,
+        selling: selling,
+        charge: charge,
       );
 }

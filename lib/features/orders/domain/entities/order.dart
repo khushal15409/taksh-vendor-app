@@ -9,6 +9,7 @@ class OrderItem {
     required this.charge,
     required this.cut,
     required this.returnDays,
+    this.youGetFixed,
   });
 
   final String name;
@@ -26,7 +27,10 @@ class OrderItem {
   final double cut;
   final int returnDays;
 
-  double get youGet => selling - cut;
+  /// What the server worked out for the line (live orders). Mock orders compute it.
+  final double? youGetFixed;
+
+  double get youGet => youGetFixed ?? selling - cut;
 }
 
 class TrackingStep {
@@ -57,6 +61,7 @@ class OrderEntity {
     this.trackingId,
     this.returnCharge = 0,
     this.timeline = const [],
+    this.youGetFixed,
   });
 
   final String id;
@@ -81,10 +86,13 @@ class OrderEntity {
   final double returnCharge;
   final List<TrackingStep> timeline;
 
+  /// What the server worked out for the whole order (live orders). Mock orders compute it.
+  final double? youGetFixed;
+
   int get itemsCount => items.fold<int>(0, (sum, i) => sum + i.qty);
   double get selling => items.fold<double>(0, (sum, i) => sum + i.selling);
   double get totalCuts => commission + vendorGst + tcs + tds + gateway;
-  double get youGet => selling - totalCuts;
+  double get youGet => youGetFixed ?? selling - totalCuts;
   double get payout => youGet - returnCharge;
   bool get hasLabel => !isQuick;
 }

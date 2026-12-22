@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/di/injector.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../dashboard/presentation/widgets/order_status_grid.dart';
-import '../../data/mock/dashboard_bridge.dart';
-import '../../data/mock/orders_mock.dart';
+import '../../../dashboard/data/repositories/orders_repository.dart';
 import '../../domain/entities/order.dart';
 import '../widgets/money.dart';
 import '../widgets/order_status_badge.dart';
@@ -29,19 +29,70 @@ Color _statusColor(String s) {
   }
 }
 
-class OrderDetailPage extends StatelessWidget {
+class OrderDetailPage extends StatefulWidget {
   const OrderDetailPage({super.key, required this.orderId});
   final String orderId;
 
   @override
+  State<OrderDetailPage> createState() => _OrderDetailPageState();
+}
+
+class _OrderDetailPageState extends State<OrderDetailPage> {
+  OrderEntity? _order;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final r = await sl<OrdersRepository>().detail(widget.orderId);
+    if (!mounted) return;
+    r.fold(
+      (f) => setState(() {
+        _loading = false;
+        _error = f.message;
+      }),
+      (o) => setState(() {
+        _loading = false;
+        _order = o;
+      }),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final order = findOrder(orderId) ?? detailForDashboardOrder(orderId);
+    final order = _order;
     if (order == null) {
-      return const TkScaffold(
-        title: 'Order',
+      return TkScaffold(
+        title: 'Order details',
         route: AppRoutes.orders,
         isRoot: false,
-        body: TkEmptyState(message: 'This order could not be found.'),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+            : Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.cloud_off_outlined, size: 44, color: Color(0xFFCBD5E1)),
+                      const SizedBox(height: 12),
+                      Text(_error ?? 'This order could not be found.',
+                          textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, color: AppColors.slate700)),
+                      const SizedBox(height: 14),
+                      OutlinedButton.icon(onPressed: _load, icon: const Icon(Icons.refresh, size: 18), label: const Text('Try again')),
+                    ],
+                  ),
+                ),
+              ),
       );
     }
     return TkScaffold(
@@ -413,16 +464,16 @@ class _ItemRow extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(child: OrderDetailPage._stat('SKU', text: item.sku)),
+                    Expanded(child: _OrderDetailPageState._stat('SKU', text: item.sku)),
                     Expanded(
-                      child: OrderDetailPage._stat('Cut',
+                      child: _OrderDetailPageState._stat('Cut',
                           child: Text(item.cut > 0 ? '-${rupees(item.cut)}' : '-',
                               style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
                                   color: item.cut > 0 ? AppColors.danger : AppColors.slate500))),
                     ),
-                    Expanded(child: OrderDetailPage._stat('Return window', text: '${item.returnDays} days')),
+                    Expanded(child: _OrderDetailPageState._stat('Return window', text: '${item.returnDays} days')),
                   ],
                 ),
               ],

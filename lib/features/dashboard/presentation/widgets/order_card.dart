@@ -23,7 +23,8 @@ Color orderStatusColor(OrderStatus s) {
   }
 }
 
-/// One order card of the dashboard order list, with its action buttons.
+/// One order card of the dashboard order list: the same card as the vendor web panel's order cards
+/// (number and date, status pill, "You get" box, delivery chip, action pills).
 class OrderCard extends StatelessWidget {
   const OrderCard({
     super.key,
@@ -42,125 +43,91 @@ class OrderCard extends StatelessWidget {
   final VoidCallback onGetHelp;
   final VoidCallback onPrintLabel;
 
-  String get _initials {
-    final parts = order.customer.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-  }
-
   @override
   Widget build(BuildContext context) {
     final hideBadge = order.status == OrderStatus.onTheWay || order.status == OrderStatus.delivered;
-    final badgeColor = orderStatusColor(order.status);
+    final pending = order.status == OrderStatus.received;
+    final badgeColor = pending ? const Color(0xFFA16207) : orderStatusColor(order.status);
+    final badgeBg = pending ? const Color(0xFFFEF9C3) : badgeColor.withValues(alpha: 0.12);
+    final customer = order.selling + order.charge;
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFFEDF2F7)),
         boxShadow: const [BoxShadow(color: Color(0x120F172A), blurRadius: 20, offset: Offset(0, 6))],
       ),
-      clipBehavior: Clip.antiAlias,
       child: Material(
-        color: Colors.white,
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(20),
         child: InkWell(
+          borderRadius: BorderRadius.circular(20),
           onTap: () => context.push(AppRoutes.orderDetailOf(order.id)),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Status colour strip on the left edge.
-                Container(width: 5, color: badgeColor),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: badgeColor.withValues(alpha: 0.10),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Text(_initials,
-                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: badgeColor)),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(order.number,
-                                      style: const TextStyle(
-                                          fontSize: 15.5, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-                                  const SizedBox(height: 2),
-                                  Text(order.customer,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12.5, color: AppColors.slate700)),
-                                  const SizedBox(height: 2),
-                                  Row(
-                                    children: [
-                                      const Icon(Icons.schedule, size: 13, color: AppColors.slate500),
-                                      const SizedBox(width: 4),
-                                      Flexible(
-                                        child: Text(order.createdAt,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(inr(order.amount),
-                                    style: const TextStyle(
-                                        fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.successDeep)),
-                                if (!hideBadge) ...[
-                                  const SizedBox(height: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: badgeColor.withValues(alpha: 0.10),
-                                      borderRadius: BorderRadius.circular(20),
-                                      border: Border.all(color: badgeColor.withValues(alpha: 0.25)),
-                                    ),
-                                    child: Text(order.status.badgeLabel,
-                                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: badgeColor)),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            _chip(Icons.shopping_bag_outlined,
-                                '${order.items} ${order.items == 1 ? 'item' : 'items'}'),
-                            const SizedBox(width: 8),
-                            _chip(order.isQuick ? Icons.bolt : Icons.local_shipping_outlined,
-                                '${order.deliveryLabel} Delivery',
-                                tint: order.isQuick ? const Color(0xFFFFF7E6) : null,
-                                fg: order.isQuick ? AppColors.primaryDark : null),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        ..._actions(),
-                      ],
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(order.number,
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                          const SizedBox(height: 3),
+                          Text(order.createdAt, style: const TextStyle(fontSize: 12.5, color: AppColors.slate500)),
+                        ],
+                      ),
                     ),
+                    if (!hideBadge)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                        decoration: BoxDecoration(color: badgeBg, borderRadius: BorderRadius.circular(20)),
+                        child: Text(order.status.badgeLabel,
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: badgeColor)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(color: const Color(0xFFF5F7FA), borderRadius: BorderRadius.circular(14)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('You get ${inr(order.amount)}',
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
+                      const SizedBox(height: 4),
+                      Text.rich(
+                        TextSpan(
+                          style: const TextStyle(fontSize: 12, height: 1.45, color: AppColors.slate500),
+                          children: [
+                            TextSpan(text: 'Selling price ${inr(order.selling)} + Taksh charge ${inr(order.charge)} = Customer pays '),
+                            TextSpan(
+                              text: inr(customer),
+                              style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.slate900),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _pill('${order.deliveryLabel} delivery', null, const Color(0xFF334155), null, const Color(0xFF475569)),
+                    Row(mainAxisSize: MainAxisSize.min, children: _actions()),
+                  ],
                 ),
               ],
             ),
@@ -170,79 +137,39 @@ class OrderCard extends StatelessWidget {
     );
   }
 
-  Widget _chip(IconData icon, String text, {Color? tint, Color? fg}) {
-    final color = fg ?? AppColors.slate700;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(color: tint ?? const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(8)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 15, color: color),
-          const SizedBox(width: 6),
-          Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: color)),
-        ],
-      ),
-    );
-  }
-
   List<Widget> _actions() {
     switch (order.status) {
       case OrderStatus.received:
         return [
-          Row(
-            children: [
-              Expanded(child: _pill('Reject', onReject, color: AppColors.danger, icon: Icons.close)),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 2,
-                child: _pill('Accept', onAccept, color: AppColors.successDeep, icon: Icons.check_circle_outline, filled: true),
-              ),
-            ],
-          ),
+          _pill('Accept', onAccept, AppColors.successDeep, null, AppColors.successDeep),
+          const SizedBox(width: 8),
+          _pill('Reject', onReject, AppColors.danger, null, AppColors.danger),
         ];
       case OrderStatus.accepted:
-        return [_pill('Ready to Ship', onReady, color: AppColors.primary, filled: true)];
+        return [_pill('Ready to Ship', onReady, Colors.white, AppColors.primary, AppColors.primary)];
       default:
         return [
-          Row(
-            children: [
-              Expanded(child: _pill('Get help', onGetHelp, color: AppColors.slate700)),
-              if (!order.isQuick) ...[
-                const SizedBox(width: 10),
-                Expanded(child: _pill('Print label', onPrintLabel, color: AppColors.primaryDark)),
-              ],
-            ],
-          ),
+          _pill('Get help', onGetHelp, AppColors.slate700, null, AppColors.line),
+          if (!order.isQuick) ...[
+            const SizedBox(width: 8),
+            _pill('Print label', onPrintLabel, AppColors.primaryDark, null, AppColors.primary),
+          ],
         ];
     }
   }
 
-  /// Full-width action button: outlined (default) or filled. Rounded rectangle, like the web panel's buttons.
-  Widget _pill(String label, VoidCallback onTap,
-      {required Color color, IconData? icon, bool filled = false}) {
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(10),
-      side: BorderSide(color: color, width: 1.2),
-    );
+  /// Small rounded pill: outlined by default, filled when [fill] is given. A null [onTap] is a plain label.
+  Widget _pill(String label, VoidCallback? onTap, Color textColor, Color? fill, Color border) {
+    final shape = StadiumBorder(side: BorderSide(color: border, width: 1.2));
     return Material(
-      color: filled ? color : Colors.white,
+      color: fill ?? Colors.white,
       shape: shape,
       child: InkWell(
         customBorder: shape,
         onTap: onTap,
-        child: Container(
-          height: 44,
-          alignment: Alignment.center,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[Icon(icon, size: 18, color: filled ? Colors.white : color), const SizedBox(width: 6)],
-              Text(label,
-                  style: TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.w600, color: filled ? Colors.white : color)),
-            ],
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textColor)),
         ),
       ),
     );

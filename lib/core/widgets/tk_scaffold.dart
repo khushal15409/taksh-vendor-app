@@ -239,11 +239,38 @@ class _CatalogueSwitchesBarState extends State<CatalogueSwitchesBar> {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(child: _pill('Standard', standard, (v) => setState(() => standard = v))),
+        Expanded(child: _pill('Standard', standard, (v) => _confirm('Standard', v, () => standard = v))),
         const SizedBox(width: 10),
-        Expanded(child: _pill('30 min', quick, (v) => setState(() => quick = v))),
+        Expanded(child: _pill('30 min', quick, (v) => _confirm('30 min', v, () => quick = v))),
       ],
     );
+  }
+
+  /// Asks first; the switch only changes when the vendor confirms.
+  Future<void> _confirm(String label, bool turnOn, VoidCallback apply) async {
+    final what = label == '30 min' ? '30 min delivery' : 'Standard delivery';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(turnOn ? 'Turn on $what?' : 'Turn off $what?',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        content: Text(
+          turnOn
+              ? 'Customers will be able to order your $what products again.'
+              : 'Customers will not be able to order your $what products until you turn it back on.',
+          style: const TextStyle(fontSize: 14, color: AppColors.slate700),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No, go back')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: turnOn ? AppColors.successDeep : AppColors.danger),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(turnOn ? 'Yes, turn on' : 'Yes, turn off'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) setState(apply);
   }
 
   Widget _pill(String label, bool on, ValueChanged<bool> onChanged) {
@@ -289,11 +316,11 @@ class TkBottomNav extends StatelessWidget {
   final String currentRoute;
 
   static const _tabs = <_Tab>[
-    _Tab('Dashboard', Icons.home_outlined, Icons.home_rounded, AppRoutes.dashboard),
-    _Tab('Products', Icons.inventory_2_outlined, Icons.inventory_2, AppRoutes.products),
-    _Tab('Inventory', Icons.widgets_outlined, Icons.widgets, AppRoutes.inventory),
-    _Tab('Orders', Icons.assignment_outlined, Icons.assignment, AppRoutes.orders, dot: true),
-    _Tab('Reviews', Icons.star_outline, Icons.star, AppRoutes.reviews),
+    _Tab('Dashboard', Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, AppRoutes.dashboard),
+    _Tab('Products', Icons.shopping_bag_outlined, Icons.shopping_bag_rounded, AppRoutes.products),
+    _Tab('Inventory', Icons.inventory_2_outlined, Icons.inventory_2_rounded, AppRoutes.inventory),
+    _Tab('Orders', Icons.receipt_long_outlined, Icons.receipt_long_rounded, AppRoutes.orders, dot: true),
+    _Tab('Reviews', Icons.star_outline_rounded, Icons.star_rounded, AppRoutes.reviews),
   ];
 
   /// "More" menu groups, separated by dividers.
@@ -357,11 +384,6 @@ class TkBottomNav extends StatelessWidget {
     final count = _tabs.length + 1; // 5 tabs + More
     var selected = _tabs.indexWhere((t) => t.route == currentRoute);
     if (selected < 0) selected = currentRoute.isNotEmpty ? count - 1 : -1; // a "More" page lights More
-    const gradient = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [Color(0xFFFFB63D), AppColors.primary],
-    );
 
     // Same floating dock as the shopping app: rounded card, with a gradient bubble that slides
     // under the active tab and a small glowing bar above it.
@@ -371,9 +393,70 @@ class TkBottomNav extends StatelessWidget {
         height: barHeight + lift,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final slot = constraints.maxWidth / count;
-            final show = selected >= 0;
-            final at = selected < 0 ? 0 : selected;
+            // The active tab grows into a capsule that holds its icon AND its name; the others stay compact.
+            final total = constraints.maxWidth;
+            const activeW = 118.0;
+            final otherW = selected < 0 ? total / count : (total - activeW) / (count - 1);
+            double leftOf(int i) {
+              var x = 0.0;
+              for (var k = 0; k < i; k++) {
+                x += (k == selected) ? activeW : otherW;
+              }
+              return x;
+            }
+
+            Widget item(int i) {
+              final active = selected == i;
+              final more = i == count - 1;
+              final tab = more ? null : _tabs[i];
+              final label = more ? 'More' : tab!.label;
+              final icon = more ? (active ? Icons.grid_view_rounded : Icons.grid_view_outlined) : (active ? tab!.activeIcon : tab!.icon);
+              final child = _NavItem(
+                label: label,
+                icon: icon,
+                active: active,
+                dot: more ? false : tab!.dot,
+                barHeight: barHeight,
+                onTap: more
+                    ? null
+                    : () {
+                        if (currentRoute != tab!.route) context.go(tab.route);
+                      },
+              );
+              return AnimatedPositioned(
+                duration: const Duration(milliseconds: 340),
+                curve: Curves.easeOutCubic,
+                left: leftOf(i),
+                width: active ? activeW : otherW,
+                bottom: 0,
+                height: barHeight,
+                child: more
+                    ? PopupMenuButton<String>(
+                        position: PopupMenuPosition.over,
+                        offset: const Offset(0, -8),
+                        color: Colors.white,
+                        elevation: 8,
+                        shadowColor: const Color(0x330F172A),
+                        constraints: const BoxConstraints.tightFor(width: 240),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: const BorderSide(color: AppColors.line),
+                        ),
+                        onSelected: (route) {
+                          if (route == AppRoutes.login) {
+                            // Logout: clears the token on the server and the phone; the router returns to login.
+                            context.read<AuthBloc>().add(const AuthLogoutRequested());
+                          } else if (route != currentRoute) {
+                            context.go(route);
+                          }
+                        },
+                        itemBuilder: (_) => entries,
+                        child: child,
+                      )
+                    : child,
+              );
+            }
+
             return Stack(
               clipBehavior: Clip.none,
               children: [
@@ -385,7 +468,7 @@ class TkBottomNav extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(26),
+                      borderRadius: BorderRadius.circular(28),
                       border: Border.all(color: AppColors.primary.withValues(alpha: 0.10)),
                       boxShadow: [
                         BoxShadow(color: AppColors.primary.withValues(alpha: 0.16), blurRadius: 24, offset: const Offset(0, 8)),
@@ -394,95 +477,7 @@ class TkBottomNav extends StatelessWidget {
                     ),
                   ),
                 ),
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 380),
-                  curve: Curves.easeOutBack,
-                  left: slot * at + (slot - 26) / 2,
-                  bottom: barHeight - 4,
-                  width: 26,
-                  height: 4,
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 200),
-                    opacity: show ? 1 : 0,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(4),
-                        gradient: const LinearGradient(colors: [Color(0xFFFFB63D), AppColors.primary]),
-                        boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.5), blurRadius: 8)],
-                      ),
-                    ),
-                  ),
-                ),
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 380),
-                  curve: Curves.easeOutBack,
-                  left: slot * at + (slot - 42) / 2,
-                  bottom: barHeight - 42,
-                  width: 42,
-                  height: 34,
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 200),
-                    opacity: show ? 1 : 0,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        gradient: gradient,
-                        boxShadow: [
-                          BoxShadow(color: AppColors.primary.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 4)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned.fill(
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < _tabs.length; i++)
-                        Expanded(
-                          child: _NavItem(
-                            label: _tabs[i].label,
-                            icon: selected == i ? _tabs[i].activeIcon : _tabs[i].icon,
-                            active: selected == i,
-                            dot: _tabs[i].dot,
-                            barHeight: barHeight,
-                            onTap: () {
-                              if (currentRoute != _tabs[i].route) context.go(_tabs[i].route);
-                            },
-                          ),
-                        ),
-                      Expanded(
-                        child: PopupMenuButton<String>(
-                          position: PopupMenuPosition.over,
-                          offset: const Offset(0, -8),
-                          color: Colors.white,
-                          elevation: 8,
-                          shadowColor: const Color(0x330F172A),
-                          constraints: const BoxConstraints.tightFor(width: 240),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            side: const BorderSide(color: AppColors.line),
-                          ),
-                          onSelected: (route) {
-                            if (route == AppRoutes.login) {
-                              // Logout: clears the token on the server and the phone; the router returns to login.
-                              context.read<AuthBloc>().add(const AuthLogoutRequested());
-                            } else if (route != currentRoute) {
-                              context.go(route);
-                            }
-                          },
-                          itemBuilder: (_) => entries,
-                          child: _NavItem(
-                            label: 'More',
-                            icon: Icons.apps,
-                            active: selected == count - 1,
-                            barHeight: barHeight,
-                            onTap: null,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                for (var i = 0; i < count; i++) item(i),
               ],
             );
           },
@@ -519,65 +514,75 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The active icon is white because the gradient bubble sits behind it.
-    final iconColor = active ? Colors.white : AppColors.slate500;
-    final textColor = active ? AppColors.primaryDark : AppColors.slate500;
+    final iconWidget = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Icon(icon, size: 24, color: active ? Colors.white : AppColors.slate500),
+        if (dot)
+          Positioned(
+            right: -2,
+            top: -2,
+            child: Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                color: AppColors.danger,
+                shape: BoxShape.circle,
+                border: Border.all(color: active ? AppColors.primary : Colors.white, width: 1.5),
+              ),
+            ),
+          ),
+      ],
+    );
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: SizedBox(
-        height: barHeight,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(
-              height: 34,
-              child: Center(
-                child: AnimatedScale(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutBack,
-                  scale: active ? 1.08 : 1,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Icon(icon, size: 23, color: iconColor),
-                      if (dot)
-                        Positioned(
-                          right: -2,
-                          top: -2,
-                          child: Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: AppColors.danger,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 1.5),
-                            ),
-                          ),
-                        ),
-                    ],
+      child: Center(
+        child: active
+            // Selected: one orange capsule with the icon and the name inside it.
+            ? Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFFFB63D), AppColors.primary],
                   ),
+                  boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.38), blurRadius: 12, offset: const Offset(0, 5))],
                 ),
-              ),
-            ),
-            const SizedBox(height: 3),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                    color: textColor,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    iconWidget,
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(label,
+                            maxLines: 1,
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            // Not selected: the icon with its name under it.
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  iconWidget,
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label,
+                        maxLines: 1,
+                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.slate500)),
                   ),
-                ),
+                ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }

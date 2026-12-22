@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/auth/di/auth_di.dart';
 import '../../features/auth/di/registration_di.dart';
+import '../../features/dashboard/di/dashboard_di.dart';
 import '../../features/intro/data/intro_store.dart';
 import '../network/api_client.dart';
 import '../network/session_events.dart';
@@ -22,4 +23,5 @@ Future<void> configureDependencies() async {
 
   registerAuth(sl);
   registerRegistration(sl);
+  registerDashboard(sl);
 }
