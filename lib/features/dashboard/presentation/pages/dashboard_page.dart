@@ -7,6 +7,7 @@ import '../../data/mock/dashboard_mock.dart';
 import '../../domain/entities/vendor_order.dart';
 import '../widgets/order_action_sheets.dart';
 import '../widgets/order_card.dart';
+import '../widgets/order_status_grid.dart';
 import '../widgets/terms_dialog.dart';
 
 class DashboardPage extends StatefulWidget {
@@ -50,16 +51,56 @@ class _DashboardPageState extends State<DashboardPage> {
 
   void _toast(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
+  /// Asks "are you sure?" first; [onYes] runs only when the vendor confirms.
+  Future<void> _confirm({
+    required String title,
+    required String message,
+    required String yesLabel,
+    required Color color,
+    required VoidCallback onYes,
+  }) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        content: Text(message, style: const TextStyle(fontSize: 14, color: AppColors.slate700)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No, go back')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: color),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(yesLabel),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) onYes();
+  }
+
   void _accept(VendorOrder o) {
-    _setStatus(o, OrderStatus.accepted);
-    _toast('Order ${o.number} accepted.');
+    _confirm(
+      title: 'Accept this order?',
+      message: 'Order ${o.number} will be moved to Accepted.',
+      yesLabel: 'Yes, accept',
+      color: AppColors.successDeep,
+      onYes: () {
+        _setStatus(o, OrderStatus.accepted);
+        _toast('Order ${o.number} accepted.');
+      },
+    );
   }
 
   void _reject(VendorOrder o) {
-    showRejectOrderSheet(context, o, (reason) {
-      _setStatus(o, OrderStatus.cancelled);
-      _toast('Order ${o.number} rejected.');
-    });
+    _confirm(
+      title: 'Reject this order?',
+      message: 'You will be asked for a reason next. Order ${o.number} will be cancelled.',
+      yesLabel: 'Yes, reject',
+      color: AppColors.danger,
+      onYes: () => showRejectOrderSheet(context, o, (reason) {
+        _setStatus(o, OrderStatus.cancelled);
+        _toast('Order ${o.number} rejected.');
+      }),
+    );
   }
 
   void _ready(VendorOrder o) {
@@ -76,8 +117,6 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  bool _storeOnline = true;
-  bool _receiveOrders = true;
 
   @override
   Widget build(BuildContext context) {
@@ -92,37 +131,45 @@ class _DashboardPageState extends State<DashboardPage> {
       route: AppRoutes.dashboard,
       isRoot: true,
       showCatalogueSwitches: true,
-      topExtra: _statusCard(),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 16),
+      body: Column(
         children: [
-          TkTabPills(
-            labels: [for (final t in _tabs) t.tabLabel],
-            counts: [for (final t in _tabs) _count(t)],
-            selected: _tab,
-            onChanged: (i) => setState(() => _tab = i),
-          ),
-          const SizedBox(height: 14),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
+          // Sticky part: status tabs + search stay put while the orders scroll.
+          Container(
+            color: AppColors.background,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Column(
               children: [
-                Expanded(child: _searchField()),
-                const SizedBox(width: 10),
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.line),
-                  ),
-                  child: const Icon(Icons.tune, size: 21, color: AppColors.slate700),
+                OrderStatusGrid(
+                  labels: [for (final t in _tabs) t.tabLabel],
+                  counts: [for (final t in _tabs) _count(t)],
+                  selected: _tab,
+                  onChanged: (i) => setState(() => _tab = i),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(child: _searchField()),
+                    const SizedBox(width: 10),
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.line),
+                      ),
+                      child: const Icon(Icons.tune, size: 21, color: AppColors.slate700),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 16),
+              children: [
+          const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
@@ -162,6 +209,9 @@ class _DashboardPageState extends State<DashboardPage> {
               ],
             ),
           ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -192,88 +242,6 @@ class _DashboardPageState extends State<DashboardPage> {
                   setState(() => _query = '');
                 },
               ),
-      ),
-    );
-  }
-
-  /// Card with the Store Online / Receive Orders switches and the prep-time row.
-  Widget _statusCard() {
-    Widget sw(String label, bool on, ValueChanged<bool> onChanged) {
-      final color = on ? AppColors.successDeep : AppColors.danger;
-      return Expanded(
-        child: InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: () => onChanged(!on),
-          child: Container(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppColors.line),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 20,
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
-                  alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-                  child: Container(
-                    width: 16,
-                    height: 16,
-                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return TkCard(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              sw('Store Online', _storeOnline, (v) => setState(() => _storeOnline = v)),
-              const SizedBox(width: 10),
-              sw('Receive Orders', _receiveOrders, (v) => setState(() => _receiveOrders = v)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              const Icon(Icons.timer_outlined, size: 20, color: AppColors.slate500),
-              const SizedBox(width: 8),
-              const Text('Prep. Time', style: TextStyle(fontSize: 13, color: AppColors.slate500)),
-              const SizedBox(width: 8),
-              const Text('30 min', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-              const Spacer(),
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(9)),
-                child: const Icon(Icons.edit_outlined, size: 17, color: AppColors.primary),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

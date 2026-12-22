@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../dashboard/presentation/widgets/order_status_grid.dart';
 import '../../data/mock/orders_mock.dart';
 import '../../domain/entities/order.dart';
 import '../widgets/money.dart';
@@ -113,11 +114,15 @@ class _OrdersPageState extends State<OrdersPage> {
             ),
           ),
           const SizedBox(height: 12),
-          TkTabPills(
-            labels: _statusLabels,
-            selected: statusIndex,
-            onChanged: (i) => setState(() => statusIndex = i),
-            counts: [for (final k in _statusKeys) _count(k)],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: OrderStatusGrid(
+              columns: 4,
+              labels: _statusLabels,
+              selected: statusIndex,
+              onChanged: (i) => setState(() => statusIndex = i),
+              counts: [for (final k in _statusKeys) _count(k)],
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),

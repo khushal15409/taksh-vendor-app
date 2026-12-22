@@ -7,6 +7,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../data/mock/product_mock.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/entities/stock_limits.dart';
+import '../../../dashboard/presentation/widgets/order_status_grid.dart';
 import '../widgets/stock_dot.dart';
 import '../widgets/price_breakup.dart' show rupee;
 
@@ -72,80 +73,153 @@ class _ProductsPageState extends State<ProductsPage> {
         icon: const Icon(Icons.add),
         label: const Text('Add Product'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(0, 14, 0, 90),
+      body: Column(
         children: [
-          Padding(
-            padding: _hp,
-            child: Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: _openStockLimits,
-              icon: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  StockDot(color: AppColors.danger, size: 8),
-                  SizedBox(width: 3),
-                  StockDot(color: AppColors.warning, size: 8),
-                  SizedBox(width: 3),
-                  StockDot(color: AppColors.success, size: 8),
+          // Sticky part: status tabs, search and the filter row stay while the products scroll.
+          Container(
+            color: AppColors.background,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Column(
+              children: [
+                OrderStatusGrid(
+                  labels: const ['Pending Approval', 'Approved', 'Rejected'],
+                  counts: [
+                    _countStatus(ProductStatus.pending),
+                    _countStatus(ProductStatus.active),
+                    _countStatus(ProductStatus.rejected),
+                  ],
+                  selected: _tab,
+                  onChanged: (i) => setState(() => _tab = i),
+                ),
+                const SizedBox(height: 10),
+                TkSearchField(
+                  hint: 'Search products by name or SKU...',
+                  onChanged: (v) => setState(() => _search = v),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    _stockButton(),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _kindSwitch(
+                        ['All', 'Standard', '30 min'],
+                        [
+                          tabItems.length,
+                          tabItems.where((p) => !p.isQuick).length,
+                          tabItems.where((p) => p.isQuick).length,
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(0, 4, 0, 90),
+              children: [
+                if (items.isEmpty)
+                  Padding(
+                    padding: _hp,
+                    child: TkEmptyState(
+                      message: _search.trim().isNotEmpty
+                          ? 'No products found'
+                          : (_tab == 0
+                              ? 'No products pending approval'
+                              : (_tab == 1 ? 'No approved products yet' : 'No rejected products')),
+                      icon: Icons.inventory_2_outlined,
+                    ),
+                  )
+                else ...[
+                  for (final p in items) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: _card(p)),
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        "You've reached the end of the list",
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF94A3B8)),
+                      ),
+                    ),
+                  ),
                 ],
-              ),
-              label: const Text('Stock colours'),
-            ),
-          )),
-          const SizedBox(height: 12),
-          TkTabPills(
-              labels: const ['Pending Approval', 'Approved Products', 'Rejected Products'],
-              selected: _tab,
-              counts: [
-                _countStatus(ProductStatus.pending),
-                _countStatus(ProductStatus.active),
-                _countStatus(ProductStatus.rejected),
               ],
-              onChanged: (i) => setState(() => _tab = i),
-          ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: _hp,
-            child: TkSearchField(
-              hint: 'Search products by name or SKU...',
-              onChanged: (v) => setState(() => _search = v),
             ),
           ),
-          const SizedBox(height: 12),
-          TkTabPills(
-              labels: const ['All', 'Standard', '30 min'],
-              selected: _kind,
-              counts: [
-                tabItems.length,
-                tabItems.where((p) => !p.isQuick).length,
-                tabItems.where((p) => p.isQuick).length,
-              ],
-              onChanged: (i) => setState(() => _kind = i),
+        ],
+      ),
+    );
+  }
+
+  /// Compact "Stock" button (red / amber / green dots) that opens the stock colour limits.
+  Widget _stockButton() {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: _openStockLimits,
+        child: Container(
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppColors.line),
           ),
-          const SizedBox(height: 14),
-          if (items.isEmpty)
-            Padding(padding: _hp, child: TkEmptyState(
-              message: _search.trim().isNotEmpty
-                  ? 'No products found'
-                  : (_tab == 0
-                      ? 'No products pending approval'
-                      : (_tab == 1 ? 'No approved products yet' : 'No rejected products')),
-              icon: Icons.inventory_2_outlined,
-            ))
-          else ...[
-            for (final p in items) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: _card(p)),
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  "You've reached the end of the list",
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF94A3B8)),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StockDot(color: AppColors.danger, size: 8),
+              SizedBox(width: 3),
+              StockDot(color: AppColors.warning, size: 8),
+              SizedBox(width: 3),
+              StockDot(color: AppColors.success, size: 8),
+              SizedBox(width: 8),
+              Text('Stock', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.slate700)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// All / Standard / 30 min as one segmented control, so it fits beside the Stock button.
+  Widget _kindSwitch(List<String> labels, List<int> counts) {
+    return Container(
+      height: 40,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < labels.length; i++)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _kind = i),
+                child: Container(
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: _kind == i ? AppColors.primary : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${labels[i]} ${counts[i]}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: _kind == i ? Colors.white : AppColors.slate700,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ],
         ],
       ),
     );
@@ -156,143 +230,156 @@ class _ProductsPageState extends State<ProductsPage> {
     final hidden = p.status == ProductStatus.active && !on;
     final dot = stockColor(p.lowestStock, _limits);
     final stockText = p.totalStock > 0 ? '${p.totalStock} units' : 'Out of stock';
+    final quickColor = p.isQuick ? AppColors.primaryDark : AppColors.slate500;
     return Opacity(
       opacity: hidden ? 0.7 : 1,
       child: TkCard(
-        padding: EdgeInsets.zero,
+        padding: const EdgeInsets.all(14),
         onTap: () => context.push(AppRoutes.productDetailOf(p.id)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const ProductImagePlaceholder(),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        p.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.slate900),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          _pill(p.isQuick ? Icons.bolt : Icons.local_shipping_outlined,
+                              p.isQuick ? '30 min' : 'Standard', quickColor,
+                              p.isQuick ? const Color(0xFFFFF7E6) : const Color(0xFFF1F5F9)),
+                          _pill(Icons.circle, stockText, dot, dot.withValues(alpha: 0.10), iconSize: 8),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _statusWidget(p, on),
+              ],
+            ),
+            const SizedBox(height: 12),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: p.isQuick ? const Color(0xFFFFF7E6) : AppColors.slateBg,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+                color: AppColors.slateBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.borderHeader),
               ),
               child: Row(
                 children: [
-                  Icon(
-                    p.isQuick ? Icons.bolt : Icons.inventory_2_outlined,
-                    size: 15,
-                    color: p.isQuick ? AppColors.primaryDark : AppColors.slate500,
-                  ),
-                  const SizedBox(width: 6),
                   Text(
-                    p.isQuick ? '30 min delivery' : 'Standard delivery',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: p.isQuick ? AppColors.primaryDark : AppColors.slate500,
-                    ),
+                    rupee(p.minSelling),
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.slate900),
                   ),
-                  const Spacer(),
-                  _statusWidget(p, on),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const ProductImagePlaceholder(),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4, right: 8),
-                              child: StockDot(color: dot),
-                            ),
-                            Expanded(
-                              child: Text(
-                                p.name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.slate900,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: AppColors.slateBg,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Text(
-                          rupee(p.minSelling),
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.slate900),
-                        ),
-                        if (p.minSelling < p.minMrp) ...[
-                          const SizedBox(width: 8),
-                          Text(
-                            rupee(p.minMrp),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textMuted,
-                              decoration: TextDecoration.lineThrough,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  _kv('MRP:', rupee(p.minMrp), AppColors.slate700),
-                  const SizedBox(height: 4),
-                  _kv('Stock:', stockText, dot),
-                  if (p.status == ProductStatus.rejected && p.rejectReason != null) ...[
-                    const SizedBox(height: 8),
-                    InkWell(
-                      onTap: () => _showReason(p),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.info_outline, size: 16, color: AppColors.danger),
-                          SizedBox(width: 6),
-                          Text(
-                            'View Reason',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.danger),
-                          ),
-                        ],
+                  if (p.minSelling < p.minMrp) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      rupee(p.minMrp),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textMuted,
+                        decoration: TextDecoration.lineThrough,
                       ),
                     ),
                   ],
-                  const Divider(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      _roundBtn(Icons.visibility_outlined, AppColors.slate700, AppColors.borderSoft,
-                          () => context.push(AppRoutes.productDetailOf(p.id))),
-                      const SizedBox(width: 8),
-                      _roundBtn(Icons.edit_outlined, AppColors.slate700, AppColors.borderSoft,
-                          () => context.push(AppRoutes.productEditOf(p.id))),
-                      const SizedBox(width: 8),
-                      _roundBtn(Icons.delete_outline, const Color(0xFFDC2626), const Color(0xFFFEE2E2),
-                          () => _confirmDelete(p)),
-                    ],
-                  ),
+                  const Spacer(),
+                  const Text('Starting price', style: TextStyle(fontSize: 11.5, color: AppColors.slate500)),
                 ],
               ),
             ),
+            if (p.status == ProductStatus.rejected && p.rejectReason != null) ...[
+              const SizedBox(height: 10),
+              InkWell(
+                onTap: () => _showReason(p),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.info_outline, size: 16, color: AppColors.danger),
+                    SizedBox(width: 6),
+                    Text(
+                      'View Reason',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.danger),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _actionBtn('View', Icons.visibility_outlined, AppColors.slate700,
+                      () => context.push(AppRoutes.productDetailOf(p.id))),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _actionBtn('Edit', Icons.edit_outlined, AppColors.slate700,
+                      () => context.push(AppRoutes.productEditOf(p.id))),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _actionBtn('Delete', Icons.delete_outline, const Color(0xFFDC2626), () => _confirmDelete(p)),
+                ),
+              ],
+            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _pill(IconData icon, String text, Color fg, Color bg, {double iconSize = 13}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: iconSize, color: fg),
+          const SizedBox(width: 5),
+          Text(text, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: fg)),
+        ],
+      ),
+    );
+  }
+
+  Widget _actionBtn(String label, IconData icon, Color color, VoidCallback onTap) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
+      side: BorderSide(color: color == AppColors.slate700 ? AppColors.line : color.withValues(alpha: 0.4)),
+    );
+    return Material(
+      color: Colors.white,
+      shape: shape,
+      child: InkWell(
+        customBorder: shape,
+        onTap: onTap,
+        child: SizedBox(
+          height: 40,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17, color: color),
+              const SizedBox(width: 6),
+              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color)),
+            ],
+          ),
         ),
       ),
     );
@@ -326,29 +413,6 @@ class _ProductsPageState extends State<ProductsPage> {
       case ProductStatus.pending:
         return const TkBadge('Pending', color: AppColors.warning);
     }
-  }
-
-  Widget _kv(String k, String v, Color vc) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(k, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
-        Text(v, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: vc)),
-      ],
-    );
-  }
-
-  Widget _roundBtn(IconData icon, Color color, Color border, VoidCallback onTap) {
-    return InkWell(
-      customBorder: const CircleBorder(),
-      onTap: onTap,
-      child: Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: border)),
-        child: Icon(icon, size: 17, color: color),
-      ),
-    );
   }
 
   void _showReason(Product p) {

@@ -4,11 +4,29 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../data/mock/dashboard_bridge.dart';
 import '../../data/mock/orders_mock.dart';
 import '../../domain/entities/order.dart';
 import '../widgets/money.dart';
 import '../widgets/order_status_badge.dart';
-import '../widgets/price_split.dart';
+
+const Color _green = Color(0xFF16A34A);
+
+Color _statusColor(String s) {
+  switch (s) {
+    case 'received':
+      return const Color(0xFFB45309);
+    case 'accepted':
+    case 'on_the_way':
+      return const Color(0xFF1D4ED8);
+    case 'ready':
+      return const Color(0xFF4338CA);
+    case 'delivered':
+      return _green;
+    default:
+      return const Color(0xFFB91C1C);
+  }
+}
 
 class OrderDetailPage extends StatelessWidget {
   const OrderDetailPage({super.key, required this.orderId});
@@ -16,7 +34,7 @@ class OrderDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final order = findOrder(orderId);
+    final order = findOrder(orderId) ?? detailForDashboardOrder(orderId);
     if (order == null) {
       return const TkScaffold(
         title: 'Order',
@@ -26,100 +44,279 @@ class OrderDetailPage extends StatelessWidget {
       );
     }
     return TkScaffold(
-      title: 'Order ${order.number}',
+      title: 'Order details',
       route: AppRoutes.orders,
       isRoot: false,
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
-          Text(
-            'Placed ${order.placedAt}',
-            style: const TextStyle(fontSize: 13, color: AppColors.slate500),
-          ),
+          _HeroCard(order: order),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => context.push(AppRoutes.ticketCreate),
-                  icon: const Icon(Icons.help_outline, size: 18),
-                  label: const Text('Get help'),
-                ),
-              ),
-              if (order.hasLabel) ...[
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Shipping label downloaded')),
-                    ),
-                    icon: const Icon(Icons.print_outlined, size: 18),
-                    label: const Text('Print label'),
-                  ),
-                ),
-              ],
-            ],
-          ),
+          _Actions(order: order),
           if (order.status == 'cancelled' || order.returnCharge > 0) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             _ReturnedBanner(order: order),
           ],
           const SizedBox(height: 16),
-          const TkSectionTitle('Order summary'),
-          TkCard(
-            child: Column(
+          _Section(
+            title: 'Order summary',
+            icon: Icons.info_outline,
+            child: Row(
               children: [
-                _kv('Status', child: Align(alignment: Alignment.centerLeft, child: OrderStatusBadge(order.status))),
-                const Divider(height: 22),
-                _kv('Delivery', text: order.deliveryLabel),
-                const Divider(height: 22),
-                _kv('Delivered on', text: order.deliveredOn ?? 'Not yet'),
+                Expanded(child: _stat('Status', child: OrderStatusBadge(order.status))),
+                Expanded(child: _stat('Delivery', text: order.deliveryLabel)),
+                Expanded(child: _stat('Delivered on', text: order.deliveredOn ?? 'Not yet')),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          const TkSectionTitle('Items'),
-          for (final item in order.items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _ItemCard(item: item, deliveredOn: order.deliveredOn),
+          const SizedBox(height: 14),
+          _Section(
+            title: 'Items (${order.itemsCount})',
+            icon: Icons.inventory_2_outlined,
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var i = 0; i < order.items.length; i++) ...[
+                  if (i > 0) const Divider(height: 1, color: AppColors.borderHeader),
+                  _ItemRow(item: order.items[i], deliveredOn: order.deliveredOn),
+                ],
+              ],
             ),
-          const SizedBox(height: 6),
-          const TkSectionTitle('What you get, and what was cut'),
-          _MoneyCard(order: order),
+          ),
+          const SizedBox(height: 14),
+          _Section(
+            title: 'What you get, and what was cut',
+            icon: Icons.account_balance_wallet_outlined,
+            child: _MoneyBlock(order: order),
+          ),
           if (order.courier != null) ...[
-            const SizedBox(height: 16),
-            const TkSectionTitle('Courier and tracking'),
-            TkCard(
-              child: Column(
+            const SizedBox(height: 14),
+            _Section(
+              title: 'Courier and tracking',
+              icon: Icons.local_shipping_outlined,
+              child: Row(
                 children: [
-                  _kv('Courier', text: order.courier ?? ''),
-                  const Divider(height: 22),
-                  _kv('Tracking ID', text: order.trackingId ?? '-'),
+                  Expanded(child: _stat('Courier', text: order.courier ?? '')),
+                  Expanded(child: _stat('Tracking ID', text: order.trackingId ?? '-')),
                 ],
               ),
             ),
           ],
-          const SizedBox(height: 16),
-          const TkSectionTitle('Progress'),
-          TkCard(child: _Timeline(steps: order.timeline)),
+          const SizedBox(height: 14),
+          _Section(
+            title: 'Progress',
+            icon: Icons.timeline,
+            child: _Timeline(steps: order.timeline),
+          ),
         ],
       ),
     );
   }
 
-  static Widget _kv(String label, {String? text, Widget? child}) {
-    return Row(
+  static Widget _stat(String label, {String? text, Widget? child}) {
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          width: 110,
-          child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.slate500)),
+        Text(label.toUpperCase(),
+            style: const TextStyle(
+                fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: Color(0xFF94A3B8))),
+        const SizedBox(height: 6),
+        child ??
+            Text(text ?? '',
+                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.slate900)),
+      ],
+    );
+  }
+}
+
+/// White card with the web panel's grey title strip.
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.icon, required this.child, this.padding = const EdgeInsets.all(16)});
+  final String title;
+  final IconData icon;
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFEDF2F7)),
+        boxShadow: const [BoxShadow(color: Color(0x0F0F172A), blurRadius: 24, offset: Offset(0, 8))],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF8F9FA),
+              border: Border(bottom: BorderSide(color: Color(0xFFE9ECEF), width: 1.5)),
+            ),
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: AppColors.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(title,
+                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+                ),
+              ],
+            ),
+          ),
+          Padding(padding: padding, child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// Order number, status and the amount the vendor gets, at a glance.
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.order});
+  final OrderEntity order;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _statusColor(order.status);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFEDF2F7)),
+        boxShadow: const [BoxShadow(color: Color(0x0F0F172A), blurRadius: 24, offset: Offset(0, 8))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
+                child: Icon(Icons.receipt_long_outlined, color: color, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Order', style: TextStyle(fontSize: 12, color: AppColors.slate500)),
+                    Text(order.number,
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+                  ],
+                ),
+              ),
+              OrderStatusBadge(order.status),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const Icon(Icons.calendar_today_outlined, size: 14, color: AppColors.slate500),
+              const SizedBox(width: 6),
+              Text('Placed ${order.placedAt}', style: const TextStyle(fontSize: 12.5, color: AppColors.slate500)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(12)),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text('You get for this order',
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF166534))),
+                ),
+                Text(rupees(order.youGet),
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: _green)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _chip(order.isQuick ? Icons.bolt : Icons.local_shipping_outlined, '${order.deliveryLabel} delivery'),
+              _chip(Icons.shopping_bag_outlined, '${order.itemsCount} ${order.itemsCount == 1 ? 'item' : 'items'}'),
+              _chip(Icons.sell_outlined, 'Customer pays ${rupees(order.selling + order.takshCharge)}'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(8)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: AppColors.slate700),
+          const SizedBox(width: 6),
+          Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.slate700)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Actions extends StatelessWidget {
+  const _Actions({required this.order});
+  final OrderEntity order;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget btn(String label, IconData icon, Color color, Color bg, VoidCallback onTap) {
+      final shape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: color.withValues(alpha: 0.5)),
+      );
+      return Expanded(
+        child: Material(
+          color: bg,
+          shape: shape,
+          child: InkWell(
+            customBorder: shape,
+            onTap: onTap,
+            child: SizedBox(
+              height: 46,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 18, color: color),
+                  const SizedBox(width: 8),
+                  Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color)),
+                ],
+              ),
+            ),
+          ),
         ),
-        Expanded(
-          child: child ??
-              Text(text ?? '', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.slate900)),
-        ),
+      );
+    }
+
+    return Row(
+      children: [
+        btn('Get help', Icons.help_outline, const Color(0xFFB45309), const Color(0xFFFFF7EA),
+            () => context.push(AppRoutes.ticketCreate)),
+        if (order.hasLabel) ...[
+          const SizedBox(width: 10),
+          btn(
+            'Print label',
+            Icons.print_outlined,
+            AppColors.slate700,
+            Colors.white,
+            () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Shipping label downloaded'))),
+          ),
+        ],
       ],
     );
   }
@@ -139,19 +336,28 @@ class _ReturnedBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFFECACA)),
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            cancelled ? 'This order was cancelled' : 'This order came back',
-            style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFB91C1C)),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            order.returnCharge > 0
-                ? 'The return charge of ${rupees(order.returnCharge)} is taken off what you get for it.'
-                : 'No return charge was recorded on this order, so nothing is taken off.',
-            style: const TextStyle(fontSize: 13, color: Color(0xFF991B1B)),
+          const Icon(Icons.warning_amber_rounded, color: Color(0xFFB91C1C), size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  cancelled ? 'This order was cancelled' : 'This order came back',
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFB91C1C)),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  order.returnCharge > 0
+                      ? 'The return charge of ${rupees(order.returnCharge)} is taken off what you get for it.'
+                      : 'No return charge was recorded on this order, so nothing is taken off.',
+                  style: const TextStyle(fontSize: 13, color: Color(0xFF991B1B)),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -159,56 +365,94 @@ class _ReturnedBanner extends StatelessWidget {
   }
 }
 
-class _ItemCard extends StatelessWidget {
-  const _ItemCard({required this.item, this.deliveredOn});
+class _ItemRow extends StatelessWidget {
+  const _ItemRow({required this.item, this.deliveredOn});
   final OrderItem item;
   final String? deliveredOn;
 
   @override
   Widget build(BuildContext context) {
-    return TkCard(
+    return Padding(
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(item.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-          if (item.options.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(item.options, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
-            ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 18,
-            runSpacing: 6,
+          Row(
             children: [
-              _meta('SKU', item.sku),
-              _meta('Qty', '${item.qty}'),
-              _meta('Cut', item.cut > 0 ? '-${rupees(item.cut)}' : '-'),
-              _meta('Return window', '${item.returnDays} days'),
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(12)),
+                child: Text(
+                  item.name.isEmpty ? '?' : item.name[0].toUpperCase(),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primary),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(item.name,
+                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+                    if (item.options.isNotEmpty)
+                      Text(item.options, style: const TextStyle(fontSize: 12.5, color: AppColors.slate500)),
+                  ],
+                ),
+              ),
+              Text('x${item.qty}',
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slate700)),
             ],
           ),
-          const SizedBox(height: 10),
-          PriceSplit(youGet: item.youGet, selling: item.selling, charge: item.charge),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.slateBg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.borderHeader),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: OrderDetailPage._stat('SKU', text: item.sku)),
+                    Expanded(
+                      child: OrderDetailPage._stat('Cut',
+                          child: Text(item.cut > 0 ? '-${rupees(item.cut)}' : '-',
+                              style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: item.cut > 0 ? AppColors.danger : AppColors.slate500))),
+                    ),
+                    Expanded(child: OrderDetailPage._stat('Return window', text: '${item.returnDays} days')),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Selling ${rupees(item.selling)} + charge ${rupees(item.charge)}',
+                  style: const TextStyle(fontSize: 12, color: AppColors.slate500),
+                ),
+              ),
+              Text('You get ${rupees(item.youGet)}',
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: _green)),
+            ],
+          ),
         ],
       ),
     );
   }
-
-  Widget _meta(String k, String v) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(k.toUpperCase(), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.5, color: AppColors.slate500)),
-        const SizedBox(height: 2),
-        Text(v, style: const TextStyle(fontSize: 13, color: AppColors.slate900)),
-      ],
-    );
-  }
 }
 
-class _MoneyCard extends StatelessWidget {
-  const _MoneyCard({required this.order});
+class _MoneyBlock extends StatelessWidget {
+  const _MoneyBlock({required this.order});
   final OrderEntity order;
 
   @override
@@ -220,48 +464,78 @@ class _MoneyCard extends StatelessWidget {
       ['TDS', order.tds],
       ['Payment gateway charge', order.gateway],
     ];
-    return TkCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          PriceSplit(youGet: order.youGet, selling: order.selling, charge: order.takshCharge),
-          const Divider(height: 24),
-          _line('Selling price of your items', rupees(order.selling), bold: true),
-          for (final c in cuts)
-            _line(
-              c[0] as String,
-              (c[1] as double) > 0 ? '-${rupees(c[1] as double)}' : '-',
-              color: (c[1] as double) > 0 ? AppColors.danger : AppColors.slate500,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _line('Selling price of your items', rupees(order.selling), bold: true, color: AppColors.slate900),
+        for (final c in cuts)
+          _line(
+            c[0] as String,
+            (c[1] as double) > 0 ? '-${rupees(c[1] as double)}' : '-',
+            color: (c[1] as double) > 0 ? AppColors.danger : const Color(0xFF94A3B8),
+          ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(12)),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Text('You get for this order',
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF166534))),
+              ),
+              Text(rupees(order.youGet),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _green)),
+            ],
+          ),
+        ),
+        if (order.returnCharge > 0) ...[
+          const SizedBox(height: 4),
+          _line('Return charge, because the order came back', '-${rupees(order.returnCharge)}', color: AppColors.danger),
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.slateBg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.line),
             ),
-          const Divider(height: 20),
-          _line('You get for this order', rupees(order.youGet), bold: true, color: const Color(0xFF16A34A)),
-          if (order.returnCharge > 0) ...[
-            _line('Return charge, because the order came back', '-${rupees(order.returnCharge)}', color: AppColors.danger),
-            _line('Paid to you after the return', rupees(order.payout), bold: true),
-          ],
-          const SizedBox(height: 10),
-          Text(
-            'These are the numbers the order was placed with. Changing the product later only affects new orders. '
-            'The Taksh charge of ${rupees(order.takshCharge)} is added on top of the selling price and paid by the customer, so it never comes out of your share.',
-            style: const TextStyle(fontSize: 12, height: 1.5, color: AppColors.slate500),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text('Paid to you after the return',
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.slate900)),
+                ),
+                Text(rupees(order.payout),
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+              ],
+            ),
           ),
         ],
-      ),
+        const SizedBox(height: 12),
+        Text(
+          'These are the numbers the order was placed with. Changing the product later only affects new orders. '
+          'The Taksh charge of ${rupees(order.takshCharge)} is added on top of the selling price and paid by the customer, so it never comes out of your share.',
+          style: const TextStyle(fontSize: 12, height: 1.5, color: AppColors.slate500),
+        ),
+      ],
     );
   }
 
   Widget _line(String label, String value, {bool bold = false, Color color = AppColors.slate700}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFEEF2F7)))),
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              label,
-              style: TextStyle(fontSize: 13, fontWeight: bold ? FontWeight.w700 : FontWeight.w400, color: AppColors.slate700),
-            ),
+            child: Text(label,
+                style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+                    color: bold ? AppColors.slate900 : AppColors.slate700)),
           ),
-          Text(value, style: TextStyle(fontSize: 13, fontWeight: bold ? FontWeight.w700 : FontWeight.w600, color: color)),
+          Text(value, style: TextStyle(fontSize: 13.5, fontWeight: bold ? FontWeight.w700 : FontWeight.w600, color: color)),
         ],
       ),
     );

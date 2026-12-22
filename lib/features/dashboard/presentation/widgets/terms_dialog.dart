@@ -1,18 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
+const String _termsKey = 'terms_accepted';
 bool _termsShownThisSession = false;
 
-/// Shows the vendor Terms & Conditions dialog once per app session.
+/// Shows the vendor Terms & Conditions dialog on the first launch only. Once the vendor taps
+/// "Agree and continue" it is remembered on this phone and never shown again (a reinstall clears it).
 Future<void> showVendorTermsOnce(BuildContext context) async {
   if (_termsShownThisSession) return;
+  final prefs = await SharedPreferences.getInstance();
+  if (prefs.getBool(_termsKey) ?? false) return;
+  if (!context.mounted) return;
   _termsShownThisSession = true;
   await showDialog<void>(
     context: context,
     barrierDismissible: false,
     builder: (_) => const _TermsDialog(),
   );
+  await prefs.setBool(_termsKey, true);
 }
 
 class _TermsDialog extends StatefulWidget {

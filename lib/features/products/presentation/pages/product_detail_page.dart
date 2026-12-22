@@ -53,30 +53,28 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(p.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-          const SizedBox(height: 2),
-          Text('Product #${p.id} \u00B7 ${p.slug}', style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+          _hero(p),
           const SizedBox(height: 12),
           if (p.status == ProductStatus.rejected && p.rejectReason != null) ...[
             _rejectedBanner(p),
             const SizedBox(height: 12),
           ],
           _summary(p),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           _images(p),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           _basicInfo(p),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           _variants(p),
           if (idx >= 0) ...[
             const SizedBox(height: 16),
             _breakup(p, idx, gst),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           _reviews(p),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           _rejectionHistory(p),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           _status(p),
           const SizedBox(height: 24),
         ],
@@ -125,43 +123,128 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   Widget _summary(Product p) {
     final active = p.variants.where((v) => v.active).length;
     final rating = p.reviews.isEmpty ? '-' : p.averageRating.toStringAsFixed(1);
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 1.6,
+    Widget tile(IconData icon, Color color, String value, String label) {
+      return Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFEDF2F7)),
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(9)),
+                child: Icon(icon, size: 17, color: color),
+              ),
+              const SizedBox(height: 8),
+              Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label, style: const TextStyle(fontSize: 11, color: AppColors.slate500)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Row(
       children: [
-        TkStatTile(
-          label: 'Total Stock',
-          value: '${p.totalStock}',
-          icon: Icons.inventory_2_outlined,
-          color: AppColors.products,
-          caption: p.totalStock > 0 ? 'units across active variants' : 'Out of stock',
-        ),
-        TkStatTile(
-          label: 'Variants',
-          value: '${p.variants.length}',
-          icon: Icons.layers_outlined,
-          color: AppColors.attributes,
-          caption: '$active active',
-        ),
-        TkStatTile(
-          label: 'Images',
-          value: '${p.imageCount}',
-          icon: Icons.image_outlined,
-          color: AppColors.kpi,
-          caption: p.imageCount > 0 ? 'primary set' : 'no primary',
-        ),
-        TkStatTile(
-          label: 'Rating',
-          value: rating,
-          icon: Icons.star_outline,
-          color: AppColors.warning,
-          caption: '${p.reviews.length} review${p.reviews.length == 1 ? '' : 's'}',
-        ),
+        tile(Icons.inventory_2_outlined, AppColors.products, '${p.totalStock}', 'Total stock'),
+        const SizedBox(width: 8),
+        tile(Icons.layers_outlined, AppColors.attributes, '${p.variants.length}', '$active active variants'),
+        const SizedBox(width: 8),
+        tile(Icons.image_outlined, AppColors.kpi, '${p.imageCount}', p.imageCount > 0 ? 'Images' : 'No images'),
+        const SizedBox(width: 8),
+        tile(Icons.star_outline, AppColors.warning, rating,
+            '${p.reviews.length} review${p.reviews.length == 1 ? '' : 's'}'),
       ],
+    );
+  }
+
+  Widget _hero(Product p) {
+    final label = p.status == ProductStatus.active
+        ? 'Approved'
+        : (p.status == ProductStatus.pending ? 'Pending Approval' : 'Rejected');
+    final color = p.status == ProductStatus.active
+        ? AppColors.success
+        : (p.status == ProductStatus.pending ? AppColors.warning : AppColors.danger);
+    final from = p.variants.isEmpty ? null : p.minSelling;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFEDF2F7)),
+        boxShadow: const [BoxShadow(color: Color(0x0F0F172A), blurRadius: 24, offset: Offset(0, 8))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const ProductImagePlaceholder(size: 72),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(p.name,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+                    const SizedBox(height: 3),
+                    Text('Product #${p.id} \u00B7 ${p.slug}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        TkBadge(label, color: color),
+                        TkBadge(p.isQuick ? '30 min delivery' : 'Standard delivery',
+                            color: p.isQuick ? AppColors.primaryDark : AppColors.slate500),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (from != null) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppColors.slateBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.borderHeader),
+              ),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text('Starting price', style: TextStyle(fontSize: 12.5, color: AppColors.slate500)),
+                  ),
+                  Text(rupee(from),
+                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+                  if (from < p.minMrp) ...[
+                    const SizedBox(width: 8),
+                    Text(rupee(p.minMrp),
+                        style: const TextStyle(
+                            fontSize: 12.5, color: AppColors.textMuted, decoration: TextDecoration.lineThrough)),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -169,8 +252,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const TkSectionTitle('Images'),
-        TkCard(
+        _SecCard(
+          title: 'Images',
+          icon: Icons.image_outlined,
           child: p.imageCount == 0
               ? const Text('No images uploaded for this product.',
                   style: TextStyle(fontSize: 13, color: AppColors.textMuted))
@@ -212,8 +296,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const TkSectionTitle('Basic Information'),
-        TkCard(
+        _SecCard(
+          title: 'Basic Information',
+          icon: Icons.info_outline,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -263,7 +348,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const TkSectionTitle('Variants'),
+        _SecTitle('Variants', Icons.layers_outlined),
         if (p.variants.isEmpty)
           const TkCard(
             child: Text('No variants found for this product.',
@@ -282,47 +367,69 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   Widget _variantCard(ProductVariant v, int i) {
     final d = v.discountPercent;
     final selected = i == _variantIndex;
-    return TkCard(
+    return GestureDetector(
       onTap: () => setState(() => _variantIndex = i),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(v.sku, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.slate900)),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: selected ? AppColors.primary : const Color(0xFFEDF2F7), width: selected ? 1.5 : 1),
+          boxShadow: const [BoxShadow(color: Color(0x0F0F172A), blurRadius: 24, offset: Offset(0, 8))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(v.sku,
+                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+                ),
+                if (selected) const Icon(Icons.check_circle, size: 18, color: AppColors.primary),
+                const SizedBox(width: 6),
+                TkBadge(v.active ? 'Active' : 'Inactive', color: v.active ? AppColors.success : AppColors.slate500),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final e in v.attributes.entries) TkBadge('${e.key}: ${e.value}', color: AppColors.attributes),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.slateBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.borderHeader),
               ),
-              if (selected) const Icon(Icons.check_circle, size: 16, color: AppColors.primary),
-              const SizedBox(width: 6),
-              TkBadge(v.active ? 'Active' : 'Inactive', color: v.active ? AppColors.success : AppColors.slate500),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final e in v.attributes.entries) TkBadge('${e.key}: ${e.value}', color: AppColors.attributes),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _mini('MRP', rupee(v.mrp)),
-              _mini('Sale Price', v.salePrice == null ? '-' : rupee(v.salePrice!)),
-              _mini('Discount', d == null ? '-' : '${d.toStringAsFixed(d == d.roundToDouble() ? 0 : 1)}%'),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              _mini('Price', rupee(v.sellingPrice)),
-              _mini('Stock', v.stock > 0 ? '${v.stock} units' : 'Out of stock',
-                  color: v.stock > 0 ? AppColors.slate900 : AppColors.danger),
-              const Expanded(child: SizedBox()),
-            ],
-          ),
-        ],
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      _mini('MRP', rupee(v.mrp)),
+                      _mini('Sale Price', v.salePrice == null ? '-' : rupee(v.salePrice!)),
+                      _mini('Discount', d == null ? '-' : '${d.toStringAsFixed(d == d.roundToDouble() ? 0 : 1)}%'),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      _mini('Price', rupee(v.sellingPrice)),
+                      _mini('Stock', v.stock > 0 ? '${v.stock} units' : 'Out of stock',
+                          color: v.stock > 0 ? AppColors.slate900 : AppColors.danger),
+                      const Expanded(child: SizedBox()),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -356,8 +463,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const TkSectionTitle('Reviews'),
-        TkCard(
+        _SecCard(
+          title: 'Reviews',
+          icon: Icons.star_outline,
           child: total == 0
               ? const Text('No reviews yet.', style: TextStyle(fontSize: 13, color: AppColors.textMuted))
               : Column(
@@ -454,7 +562,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const TkSectionTitle('Rejection History'),
+        _SecTitle('Rejection History', Icons.history),
         if (p.rejections.isEmpty)
           const TkCard(
             child: Text('This product has never been rejected.',
@@ -506,8 +614,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const TkSectionTitle('Status'),
-        TkCard(
+        _SecCard(
+          title: 'Status',
+          icon: Icons.verified_outlined,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -522,8 +631,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           ),
         ),
         const SizedBox(height: 16),
-        const TkSectionTitle('Flags & Visibility'),
-        TkCard(
+        _SecCard(
+          title: 'Flags & Visibility',
+          icon: Icons.flag_outlined,
           child: Column(
             children: [
               _flag('30 mins Delivery', p.isQuick),
@@ -554,20 +664,96 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       );
 
   Widget _kv(String k, String v) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _label(k),
-          const SizedBox(height: 2),
-          Text(v, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.slate900)),
-        ],
-      ),
+    final long = v.length > 28;
+    final value = Text(v,
+        textAlign: long ? TextAlign.left : TextAlign.right,
+        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.slate900));
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFEEF2F7)))),
+      child: long
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [_label(k), const SizedBox(height: 4), value],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 4, child: _label(k)),
+                const SizedBox(width: 12),
+                Expanded(flex: 5, child: value),
+              ],
+            ),
     );
   }
 
   String _dash(String s) => s.isEmpty ? '-' : s;
 
   String _cap(String s) => s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
+}
+
+
+/// Section card with the web panel's grey title strip (icon + title).
+class _SecCard extends StatelessWidget {
+  const _SecCard({required this.title, required this.icon, required this.child});
+  final String title;
+  final IconData icon;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFEDF2F7)),
+        boxShadow: const [BoxShadow(color: Color(0x0F0F172A), blurRadius: 24, offset: Offset(0, 8))],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF8F9FA),
+              border: Border(bottom: BorderSide(color: Color(0xFFE9ECEF), width: 1.5)),
+            ),
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: AppColors.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(title,
+                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+                ),
+              ],
+            ),
+          ),
+          Padding(padding: const EdgeInsets.all(16), child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// Title above a group of separate cards (variants, rejection history).
+class _SecTitle extends StatelessWidget {
+  const _SecTitle(this.text, this.icon);
+  final String text;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: AppColors.primary),
+          const SizedBox(width: 8),
+          Text(text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+        ],
+      ),
+    );
+  }
 }

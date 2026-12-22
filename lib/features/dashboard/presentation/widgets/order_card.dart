@@ -49,14 +49,24 @@ class OrderCard extends StatelessWidget {
     final badgeColor = orderStatusColor(order.status);
     return TkCard(
       margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       onTap: () => context.push(AppRoutes.orderDetailOf(order.id)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              Container(
+                width: 40,
+                height: 40,
+                margin: const EdgeInsets.only(right: 12),
+                decoration: BoxDecoration(
+                  color: badgeColor.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.receipt_long_outlined, size: 20, color: badgeColor),
+              ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,6 +100,8 @@ class OrderCard extends StatelessWidget {
                 ),
             ],
           ),
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: AppColors.borderHeader),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(12),
