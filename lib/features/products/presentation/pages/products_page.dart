@@ -66,13 +66,11 @@ class _ProductsPageState extends State<ProductsPage> {
       title: 'Products Management',
       route: AppRoutes.products,
       isRoot: true,
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        onPressed: () => context.push(AppRoutes.productAdd),
-        icon: const Icon(Icons.add),
-        label: const Text('Add Product'),
-      ),
+      actions: [
+        _stockButton(),
+        const SizedBox(width: 8),
+        _addButton(),
+      ],
       body: Column(
         children: [
           // Sticky part: status tabs, search and the filter row stay while the products scroll.
@@ -81,8 +79,9 @@ class _ProductsPageState extends State<ProductsPage> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Column(
               children: [
-                OrderStatusGrid(
-                  labels: const ['Pending Approval', 'Approved', 'Rejected'],
+                StatusPillGrid(
+                  labels: const ['Pending Approval', 'Approved Products', 'Rejected Products'],
+                  icons: const [Icons.access_time, Icons.check_circle_outline, Icons.cancel_outlined],
                   counts: [
                     _countStatus(ProductStatus.pending),
                     _countStatus(ProductStatus.active),
@@ -90,29 +89,19 @@ class _ProductsPageState extends State<ProductsPage> {
                   ],
                   selected: _tab,
                   onChanged: (i) => setState(() => _tab = i),
-                  icons: const [Icons.hourglass_top_rounded, Icons.check_circle_outline, Icons.cancel_outlined],
-                  colors: const [AppColors.warning, AppColors.success, AppColors.danger],
                 ),
                 const SizedBox(height: 10),
                 TkSearchField(
                   hint: 'Search products by name or SKU...',
                   onChanged: (v) => setState(() => _search = v),
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    _stockButton(),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _kindSwitch(
-                        ['All', 'Standard', '30 min'],
-                        [
-                          tabItems.length,
-                          tabItems.where((p) => !p.isQuick).length,
-                          tabItems.where((p) => p.isQuick).length,
-                        ],
-                      ),
-                    ),
+                const SizedBox(height: 12),
+                _kindSwitch(
+                  ['All', 'Standard', '30 min'],
+                  [
+                    tabItems.length,
+                    tabItems.where((p) => !p.isQuick).length,
+                    tabItems.where((p) => p.isQuick).length,
                   ],
                 ),
               ],
@@ -154,31 +143,29 @@ class _ProductsPageState extends State<ProductsPage> {
     );
   }
 
-  /// Compact "Stock" button (red / amber / green dots) that opens the stock colour limits.
+  /// Round button with the red / amber / green dots; opens the stock colour limits.
   Widget _stockButton() {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(10),
+    return Tooltip(
+      message: 'Stock colours',
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        customBorder: const CircleBorder(),
         onTap: _openStockLimits,
         child: Container(
-          height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
+            color: Colors.white,
+            shape: BoxShape.circle,
             border: Border.all(color: AppColors.line),
           ),
           child: const Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              StockDot(color: AppColors.danger, size: 8),
-              SizedBox(width: 3),
-              StockDot(color: AppColors.warning, size: 8),
-              SizedBox(width: 3),
-              StockDot(color: AppColors.success, size: 8),
-              SizedBox(width: 8),
-              Text('Stock', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.slate700)),
+              StockDot(color: AppColors.danger, size: 6),
+              SizedBox(width: 2),
+              StockDot(color: AppColors.warning, size: 6),
+              SizedBox(width: 2),
+              StockDot(color: AppColors.success, size: 6),
             ],
           ),
         ),
@@ -186,14 +173,44 @@ class _ProductsPageState extends State<ProductsPage> {
     );
   }
 
-  /// All / Standard / 30 min as one segmented control, so it fits beside the Stock button.
+  /// Orange "Add Product" button in the header, like the web panel.
+  Widget _addButton() {
+    return Material(
+      borderRadius: BorderRadius.circular(22),
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: () => context.push(AppRoutes.productAdd),
+        child: Container(
+          height: 42,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFFFFB63D), AppColors.primary]),
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: const [BoxShadow(color: Color(0x40F49A00), blurRadius: 10, offset: Offset(0, 4))],
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.add, size: 18, color: Colors.white),
+              SizedBox(width: 4),
+              Text('Add Product', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.white)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// All / Standard / 30 min: a white box, the selected one is dark navy (as on the web panel).
   Widget _kindSwitch(List<String> labels, List<int> counts) {
+    const icons = <IconData?>[null, Icons.view_in_ar_outlined, Icons.bolt];
     return Container(
-      height: 40,
-      padding: const EdgeInsets.all(3),
+      height: 50,
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.line),
       ),
       child: Row(
@@ -205,18 +222,40 @@ class _ProductsPageState extends State<ProductsPage> {
                 child: Container(
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: _kind == i ? AppColors.primary : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
+                    color: _kind == i ? const Color(0xFF0B1536) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(11),
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
-                      '${labels[i]} ${counts[i]}',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: _kind == i ? Colors.white : AppColors.slate700,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (icons[i] != null) ...[
+                          Icon(icons[i], size: 16, color: _kind == i ? Colors.white : AppColors.slate700),
+                          const SizedBox(width: 6),
+                        ],
+                        Text(
+                          labels[i],
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: _kind == i ? Colors.white : AppColors.slate700,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: _kind == i ? Colors.white.withValues(alpha: 0.18) : const Color(0xFFE8EDF3),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text('${counts[i]}',
+                              style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: _kind == i ? Colors.white : AppColors.slate700)),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -233,7 +272,7 @@ class _ProductsPageState extends State<ProductsPage> {
     final dot = stockColor(p.lowestStock, _limits);
     final gst = double.tryParse(p.gstSlab.replaceAll('%', '')) ?? 0;
     final split = PriceBreakupData(mrp: p.minSelling, gstPercent: gst);
-    final quickColor = p.isQuick ? const Color(0xFFB45309) : AppColors.slate500;
+    final stripColor = p.isQuick ? const Color(0xFFC2410C) : const Color(0xFF5B21B6);
     return Opacity(
       opacity: hidden ? 0.7 : 1,
       child: Container(
@@ -254,14 +293,20 @@ class _ProductsPageState extends State<ProductsPage> {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  color: p.isQuick ? const Color(0xFFFFF7E0) : const Color(0xFFF1F5F9),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: p.isQuick
+                          ? const [Color(0xFFFFF4D6), Color(0xFFFFF9EA)]
+                          : const [Color(0xFFEFEBFF), Color(0xFFF8F6FF)],
+                    ),
+                  ),
                   child: Row(
                     children: [
-                      Icon(p.isQuick ? Icons.bolt : Icons.local_shipping_outlined, size: 17, color: quickColor),
+                      Icon(p.isQuick ? Icons.bolt : Icons.view_in_ar_outlined, size: 17, color: stripColor),
                       const SizedBox(width: 8),
                       Text(
                         p.isQuick ? '30 MIN DELIVERY' : 'STANDARD DELIVERY',
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: quickColor),
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: stripColor),
                       ),
                       const Spacer(),
                       _statusWidget(p, on),
@@ -352,16 +397,21 @@ class _ProductsPageState extends State<ProductsPage> {
                       const Divider(height: 1, color: AppColors.borderHeader),
                       const SizedBox(height: 12),
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          _roundBtn(Icons.visibility_outlined, AppColors.slate700, AppColors.line,
-                              () => context.push(AppRoutes.productDetailOf(p.id))),
+                          Expanded(
+                            child: _wideBtn(Icons.visibility_outlined, AppColors.slate700, AppColors.line,
+                                () => context.push(AppRoutes.productDetailOf(p.id))),
+                          ),
                           const SizedBox(width: 10),
-                          _roundBtn(Icons.edit_outlined, AppColors.slate700, AppColors.line,
-                              () => context.push(AppRoutes.productEditOf(p.id))),
+                          Expanded(
+                            child: _wideBtn(Icons.edit_outlined, AppColors.slate700, AppColors.line,
+                                () => context.push(AppRoutes.productEditOf(p.id))),
+                          ),
                           const SizedBox(width: 10),
-                          _roundBtn(Icons.delete_outline, const Color(0xFFDC2626), const Color(0xFFFCA5A5),
-                              () => _confirmDelete(p)),
+                          Expanded(
+                            child: _wideBtn(Icons.delete_outline, const Color(0xFFDC2626), const Color(0xFFFCA5A5),
+                                () => _confirmDelete(p)),
+                          ),
                         ],
                       ),
                     ],
@@ -375,18 +425,20 @@ class _ProductsPageState extends State<ProductsPage> {
     );
   }
 
-  Widget _roundBtn(IconData icon, Color color, Color border, VoidCallback onTap) {
-    return InkWell(
-      customBorder: const CircleBorder(),
-      onTap: onTap,
-      child: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: border)),
-        child: Icon(icon, size: 18, color: color),
+  /// Action button that stretches to share the card's full width (icon only, like the web card's round buttons).
+  Widget _wideBtn(IconData icon, Color color, Color border, VoidCallback onTap) {
+    final shape = StadiumBorder(side: BorderSide(color: border));
+    return Material(
+      color: Colors.white,
+      shape: shape,
+      child: InkWell(
+        customBorder: shape,
+        onTap: onTap,
+        child: SizedBox(height: 42, child: Center(child: Icon(icon, size: 20, color: color))),
       ),
     );
   }
+
 
   Widget _statusWidget(Product p, bool on) {
     switch (p.status) {

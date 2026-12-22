@@ -119,16 +119,12 @@ class OrderCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _pill('${order.deliveryLabel} delivery', null, const Color(0xFF334155), null, const Color(0xFF475569)),
-                    Row(mainAxisSize: MainAxisSize.min, children: _actions()),
-                  ],
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _pill('${order.deliveryLabel} delivery', null, const Color(0xFF1E293B), null, const Color(0xFF475569)),
                 ),
+                const SizedBox(height: 12),
+                Row(children: _actions()),
               ],
             ),
           ),
@@ -141,25 +137,25 @@ class OrderCard extends StatelessWidget {
     switch (order.status) {
       case OrderStatus.received:
         return [
-          _pill('Accept', onAccept, AppColors.successDeep, null, AppColors.successDeep),
-          const SizedBox(width: 8),
-          _pill('Reject', onReject, AppColors.danger, null, AppColors.danger),
+          Expanded(child: _pill('Accept', onAccept, AppColors.successDeep, null, AppColors.successDeep, wide: true)),
+          const SizedBox(width: 12),
+          Expanded(child: _pill('Reject', onReject, AppColors.danger, null, AppColors.danger, wide: true)),
         ];
       case OrderStatus.accepted:
-        return [_pill('Ready to Ship', onReady, Colors.white, AppColors.primary, AppColors.primary)];
+        return [Expanded(child: _pill('Ready to Ship', onReady, Colors.white, AppColors.primary, AppColors.primary, wide: true))];
       default:
         return [
-          _pill('Get help', onGetHelp, AppColors.slate700, null, AppColors.line),
+          Expanded(child: _pill('Get help', onGetHelp, AppColors.slate700, null, AppColors.line, wide: true)),
           if (!order.isQuick) ...[
-            const SizedBox(width: 8),
-            _pill('Print label', onPrintLabel, AppColors.primaryDark, null, AppColors.primary),
+            const SizedBox(width: 12),
+            Expanded(child: _pill('Print label', onPrintLabel, AppColors.primaryDark, null, AppColors.primary, wide: true)),
           ],
         ];
     }
   }
 
   /// Small rounded pill: outlined by default, filled when [fill] is given. A null [onTap] is a plain label.
-  Widget _pill(String label, VoidCallback? onTap, Color textColor, Color? fill, Color border) {
+  Widget _pill(String label, VoidCallback? onTap, Color textColor, Color? fill, Color border, {bool wide = false}) {
     final shape = StadiumBorder(side: BorderSide(color: border, width: 1.2));
     return Material(
       color: fill ?? Colors.white,
@@ -168,8 +164,11 @@ class OrderCard extends StatelessWidget {
         customBorder: shape,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-          child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textColor)),
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: wide ? 13 : 8),
+          child: Center(
+            widthFactor: wide ? null : 1,
+            child: Text(label, style: TextStyle(fontSize: wide ? 14 : 13, fontWeight: FontWeight.w700, color: textColor)),
+          ),
         ),
       ),
     );

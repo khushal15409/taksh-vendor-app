@@ -164,3 +164,94 @@ class AccentCard extends StatelessWidget {
     );
   }
 }
+
+/// The web panel's status buttons: two per row, icon + name + count badge.
+/// The selected one is solid orange with a white badge. Used by the dashboard and the products screen.
+class StatusPillGrid extends StatelessWidget {
+  const StatusPillGrid({
+    super.key,
+    required this.labels,
+    required this.icons,
+    required this.counts,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final List<String> labels;
+  final List<IconData> icons;
+  final List<int> counts;
+  final int selected;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = (labels.length / 2).ceil();
+    return Column(
+      children: [
+        for (var r = 0; r < rows; r++) ...[
+          if (r > 0) const SizedBox(height: 10),
+          Row(
+            children: [
+              for (var c = 0; c < 2; c++) ...[
+                if (c > 0) const SizedBox(width: 10),
+                Expanded(child: r * 2 + c < labels.length ? _pill(r * 2 + c) : const SizedBox.shrink()),
+              ],
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _pill(int i) {
+    final on = i == selected;
+    return GestureDetector(
+      onTap: () => onChanged(i),
+      child: Container(
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          gradient: on
+              ? const LinearGradient(colors: [Color(0xFFFFB63D), AppColors.primary], begin: Alignment.topCenter, end: Alignment.bottomCenter)
+              : null,
+          color: on ? null : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: on ? AppColors.primary : AppColors.line),
+          boxShadow: on
+              ? const [BoxShadow(color: Color(0x40F49A00), blurRadius: 10, offset: Offset(0, 4))]
+              : const [BoxShadow(color: Color(0x0A0F172A), blurRadius: 6, offset: Offset(0, 2))],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icons[i], size: 18, color: on ? Colors.white : AppColors.slate700),
+            const SizedBox(width: 7),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  labels[i],
+                  maxLines: 1,
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: on ? Colors.white : AppColors.slate700),
+                ),
+              ),
+            ),
+            const SizedBox(width: 7),
+            Container(
+              constraints: const BoxConstraints(minWidth: 24),
+              height: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: on ? Colors.white : const Color(0xFFE8EDF3),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Text('${counts[i]}',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: on ? AppColors.primaryDark : AppColors.slate700)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

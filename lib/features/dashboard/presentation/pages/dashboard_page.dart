@@ -153,20 +153,19 @@ class _DashboardPageState extends State<DashboardPage> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Column(
               children: [
-                OrderStatusGrid(
-                  labels: [for (final t in _tabs) t.tabLabel],
+                StatusPillGrid(
+                  labels: const ['Orders Received', 'Accepted', 'Ready to Ship', 'On the Way', 'Delivered', 'Cancelled'],
+                  icons: const [
+                    Icons.access_time,
+                    Icons.check_circle_outline,
+                    Icons.inventory_2_outlined,
+                    Icons.send_outlined,
+                    Icons.check_circle_outline,
+                    Icons.cancel_outlined,
+                  ],
                   counts: [for (final t in _tabs) st.countOf(t)],
                   selected: _tabs.indexOf(st.tab),
                   onChanged: (i) => _cubit.selectTab(_tabs[i]),
-                  icons: const [
-                    Icons.notifications_active_outlined,
-                    Icons.check_circle_outline,
-                    Icons.inventory_2_outlined,
-                    Icons.local_shipping_outlined,
-                    Icons.task_alt,
-                    Icons.cancel_outlined,
-                  ],
-                  colors: [for (final t in _tabs) orderStatusColor(t)],
                 ),
                 const SizedBox(height: 10),
                 _searchField(st),
@@ -271,44 +270,29 @@ class _DashboardPageState extends State<DashboardPage> {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: c),
         );
-    return Row(
-      children: [
-        Expanded(
-          child: TextField(
-            controller: _search,
-            onChanged: _cubit.search,
-            decoration: InputDecoration(
-              hintText: 'Search by order number',
-              hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
-              prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate500),
-              contentPadding: const EdgeInsets.symmetric(vertical: 13),
-              enabledBorder: b(AppColors.line),
-              border: b(AppColors.line),
-              focusedBorder: b(AppColors.primary),
-              suffixIcon: st.query.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.close, size: 18),
-                      onPressed: () {
-                        _search.clear();
-                        _cubit.search('');
-                      },
-                    ),
-            ),
+    return TextField(
+  controller: _search,
+  onChanged: _cubit.search,
+  decoration: InputDecoration(
+    filled: true,
+    fillColor: Colors.white,
+    hintText: 'Search by order number',
+    hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
+    prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate500),
+    contentPadding: const EdgeInsets.symmetric(vertical: 13),
+    enabledBorder: b(AppColors.line),
+    border: b(AppColors.line),
+    focusedBorder: b(AppColors.primary),
+    suffixIcon: st.query.isEmpty
+        ? null
+        : IconButton(
+            icon: const Icon(Icons.close, size: 18),
+            onPressed: () {
+              _search.clear();
+              _cubit.search('');
+            },
           ),
-        ),
-        const SizedBox(width: 10),
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.line),
-          ),
-          child: const Icon(Icons.tune, size: 21, color: AppColors.slate700),
-        ),
-      ],
-    );
+  ),
+);
   }
 }

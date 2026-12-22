@@ -90,7 +90,7 @@ class TkScaffold extends StatelessWidget {
                         Expanded(
                           child: Text(
                             title,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.slate900),
                           ),
@@ -316,11 +316,11 @@ class TkBottomNav extends StatelessWidget {
   final String currentRoute;
 
   static const _tabs = <_Tab>[
-    _Tab('Dashboard', Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, AppRoutes.dashboard),
-    _Tab('Products', Icons.shopping_bag_outlined, Icons.shopping_bag_rounded, AppRoutes.products),
-    _Tab('Inventory', Icons.inventory_2_outlined, Icons.inventory_2_rounded, AppRoutes.inventory),
-    _Tab('Orders', Icons.receipt_long_outlined, Icons.receipt_long_rounded, AppRoutes.orders, dot: true),
-    _Tab('Reviews', Icons.star_outline_rounded, Icons.star_rounded, AppRoutes.reviews),
+    _Tab('Dashboard', Icons.home_outlined, Icons.home_outlined, AppRoutes.dashboard, color: AppColors.primary),
+    _Tab('Products', Icons.view_in_ar_outlined, Icons.view_in_ar_outlined, AppRoutes.products, color: Color(0xFF7C3AED)),
+    _Tab('Inventory', Icons.move_to_inbox_outlined, Icons.move_to_inbox_outlined, AppRoutes.inventory, color: Color(0xFF16A34A)),
+    _Tab('Orders', Icons.assignment_outlined, Icons.assignment_outlined, AppRoutes.orders, color: Color(0xFF9333EA), dot: true),
+    _Tab('Reviews', Icons.star_border_rounded, Icons.star_border_rounded, AppRoutes.reviews, color: Color(0xFFDB2777)),
   ];
 
   /// "More" menu groups, separated by dividers.
@@ -379,210 +379,139 @@ class TkBottomNav extends StatelessWidget {
       ),
     );
 
-    const barHeight = 66.0;
-    const lift = 16.0;
     final count = _tabs.length + 1; // 5 tabs + More
     var selected = _tabs.indexWhere((t) => t.route == currentRoute);
     if (selected < 0) selected = currentRoute.isNotEmpty ? count - 1 : -1; // a "More" page lights More
 
-    // Same floating dock as the shopping app: rounded card, with a gradient bubble that slides
-    // under the active tab and a small glowing bar above it.
-    return Padding(
-      padding: EdgeInsets.fromLTRB(12, 0, 12, bottomPad > 0 ? bottomPad : 10),
-      child: SizedBox(
-        height: barHeight + lift,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // The active tab grows into a capsule that holds its icon AND its name; the others stay compact.
-            final total = constraints.maxWidth;
-            const activeW = 118.0;
-            final otherW = selected < 0 ? total / count : (total - activeW) / (count - 1);
-            double leftOf(int i) {
-              var x = 0.0;
-              for (var k = 0; k < i; k++) {
-                x += (k == selected) ? activeW : otherW;
-              }
-              return x;
+    Widget item(int i) {
+      final active = selected == i;
+      final more = i == count - 1;
+      final tab = more ? null : _tabs[i];
+      final child = _NavItem(
+        label: more ? 'More' : tab!.label,
+        icon: more ? Icons.more_horiz : (active ? tab!.activeIcon : tab!.icon),
+        color: more ? AppColors.slate500 : tab!.color,
+        active: active,
+        dot: more ? false : tab!.dot,
+        onTap: more
+            ? null
+            : () {
+                if (currentRoute != tab!.route) context.go(tab.route);
+              },
+      );
+      if (!more) return Expanded(child: child);
+      return Expanded(
+        child: PopupMenuButton<String>(
+          position: PopupMenuPosition.over,
+          offset: const Offset(0, -8),
+          color: Colors.white,
+          elevation: 8,
+          shadowColor: const Color(0x330F172A),
+          constraints: const BoxConstraints.tightFor(width: 240),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: AppColors.line),
+          ),
+          onSelected: (route) {
+            if (route == AppRoutes.login) {
+              // Logout: clears the token on the server and the phone; the router returns to login.
+              context.read<AuthBloc>().add(const AuthLogoutRequested());
+            } else if (route != currentRoute) {
+              context.go(route);
             }
-
-            Widget item(int i) {
-              final active = selected == i;
-              final more = i == count - 1;
-              final tab = more ? null : _tabs[i];
-              final label = more ? 'More' : tab!.label;
-              final icon = more ? (active ? Icons.grid_view_rounded : Icons.grid_view_outlined) : (active ? tab!.activeIcon : tab!.icon);
-              final child = _NavItem(
-                label: label,
-                icon: icon,
-                active: active,
-                dot: more ? false : tab!.dot,
-                barHeight: barHeight,
-                onTap: more
-                    ? null
-                    : () {
-                        if (currentRoute != tab!.route) context.go(tab.route);
-                      },
-              );
-              return AnimatedPositioned(
-                duration: const Duration(milliseconds: 340),
-                curve: Curves.easeOutCubic,
-                left: leftOf(i),
-                width: active ? activeW : otherW,
-                bottom: 0,
-                height: barHeight,
-                child: more
-                    ? PopupMenuButton<String>(
-                        position: PopupMenuPosition.over,
-                        offset: const Offset(0, -8),
-                        color: Colors.white,
-                        elevation: 8,
-                        shadowColor: const Color(0x330F172A),
-                        constraints: const BoxConstraints.tightFor(width: 240),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: const BorderSide(color: AppColors.line),
-                        ),
-                        onSelected: (route) {
-                          if (route == AppRoutes.login) {
-                            // Logout: clears the token on the server and the phone; the router returns to login.
-                            context.read<AuthBloc>().add(const AuthLogoutRequested());
-                          } else if (route != currentRoute) {
-                            context.go(route);
-                          }
-                        },
-                        itemBuilder: (_) => entries,
-                        child: child,
-                      )
-                    : child,
-              );
-            }
-
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: barHeight,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.10)),
-                      boxShadow: [
-                        BoxShadow(color: AppColors.primary.withValues(alpha: 0.16), blurRadius: 24, offset: const Offset(0, 8)),
-                        BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 6, offset: const Offset(0, 2)),
-                      ],
-                    ),
-                  ),
-                ),
-                for (var i = 0; i < count; i++) item(i),
-              ],
-            );
           },
+          itemBuilder: (_) => entries,
+          child: child,
         ),
+      );
+    }
+
+    // Same bottom bar as the web panel on a phone: flat white, the active tab is a tinted rounded
+    // square that holds its icon and its name, every tab has its own icon colour.
+    return Container(
+      padding: EdgeInsets.fromLTRB(8, 8, 8, bottomPad > 8 ? bottomPad : 8),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: AppColors.borderHeader)),
+        boxShadow: [BoxShadow(color: Color(0x0F0F172A), blurRadius: 12, offset: Offset(0, -2))],
       ),
+      child: Row(children: [for (var i = 0; i < count; i++) item(i)]),
     );
   }
 }
 
 class _Tab {
-  const _Tab(this.label, this.icon, this.activeIcon, this.route, {this.dot = false});
+  const _Tab(this.label, this.icon, this.activeIcon, this.route, {required this.color, this.dot = false});
   final String label;
   final IconData icon;
   final IconData activeIcon;
   final String route;
   final bool dot;
+  final Color color;
 }
 
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.label,
     required this.icon,
+    required this.color,
     required this.active,
     required this.onTap,
-    required this.barHeight,
     this.dot = false,
   });
   final String label;
   final IconData icon;
+  final Color color;
   final bool active;
   final bool dot;
-  final double barHeight;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final iconWidget = Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Icon(icon, size: 24, color: active ? Colors.white : AppColors.slate500),
-        if (dot)
-          Positioned(
-            right: -2,
-            top: -2,
-            child: Container(
-              width: 9,
-              height: 9,
-              decoration: BoxDecoration(
-                color: AppColors.danger,
-                shape: BoxShape.circle,
-                border: Border.all(color: active ? AppColors.primary : Colors.white, width: 1.5),
-              ),
-            ),
-          ),
-      ],
-    );
-
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Center(
-        child: active
-            // Selected: one orange capsule with the icon and the name inside it.
-            ? Container(
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFFFFB63D), AppColors.primary],
-                  ),
-                  boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.38), blurRadius: 12, offset: const Offset(0, 5))],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    iconWidget,
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(label,
-                            maxLines: 1,
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white)),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: active ? color.withValues(alpha: 0.12) : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(icon, size: 24, color: color),
+                if (dot)
+                  Positioned(
+                    right: -2,
+                    top: -2,
+                    child: Container(
+                      width: 9,
+                      height: 9,
+                      decoration: BoxDecoration(
+                        color: AppColors.danger,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 1.5),
                       ),
                     ),
-                  ],
-                ),
-              )
-            // Not selected: the icon with its name under it.
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  iconWidget,
-                  const SizedBox(height: 4),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(label,
-                        maxLines: 1,
-                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.slate500)),
                   ),
-                ],
+              ],
+            ),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(fontSize: 11, fontWeight: active ? FontWeight.w700 : FontWeight.w500, color: color),
               ),
+            ),
+          ],
+        ),
       ),
     );
   }
