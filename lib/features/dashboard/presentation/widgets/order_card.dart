@@ -51,7 +51,7 @@ class OrderCard extends StatelessWidget {
     final badgeBg = pending ? const Color(0xFFFEF9C3) : badgeColor.withValues(alpha: 0.12);
     final customer = order.selling + order.charge;
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -65,7 +65,7 @@ class OrderCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           onTap: () => context.push(AppRoutes.orderDetailOf(order.id)),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -92,16 +92,23 @@ class OrderCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(color: const Color(0xFFF5F7FA), borderRadius: BorderRadius.circular(14)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('You get ${inr(order.amount)}',
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text('You get ${inr(order.amount)}',
+                                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
+                          ),
+                          _pill('${order.deliveryLabel} delivery', null, const Color(0xFF1E293B), null, const Color(0xFF475569)),
+                        ],
+                      ),
                       const SizedBox(height: 4),
                       Text.rich(
                         TextSpan(
@@ -118,12 +125,7 @@ class OrderCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: _pill('${order.deliveryLabel} delivery', null, const Color(0xFF1E293B), null, const Color(0xFF475569)),
-                ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Row(children: _actions()),
               ],
             ),
@@ -164,10 +166,10 @@ class OrderCard extends StatelessWidget {
         customBorder: shape,
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: wide ? 13 : 8),
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: wide ? 11 : 5),
           child: Center(
             widthFactor: wide ? null : 1,
-            child: Text(label, style: TextStyle(fontSize: wide ? 14 : 13, fontWeight: FontWeight.w700, color: textColor)),
+            child: Text(label, style: TextStyle(fontSize: wide ? 14 : 12, fontWeight: FontWeight.w700, color: textColor)),
           ),
         ),
       ),

@@ -17,6 +17,13 @@ class OrdersRepository {
   ResultFuture<OrdersPage> list({required OrderStatus status, String search = '', int page = 1, String delivery = 'all'}) =>
       _guard(() => _remote.list(status: status, search: search, page: page, delivery: delivery));
 
+  ResultFuture<OrdersPage> listByKey({required String status, String search = '', int page = 1, String delivery = 'all'}) =>
+      _guard(() => _remote.listByKey(status: status, search: search, page: page, delivery: delivery));
+
+  ResultFuture<OrderCounts> fullCounts({String delivery = 'all'}) => _guard(() => _remote.fullCounts(delivery: delivery));
+
+  ResultFuture<String> labelLink(Object id) => _guard(() => _remote.labelLink(id));
+
   ResultFuture<OrderEntity> detail(Object id) => _guard(() => _remote.detail(id));
 
   ResultVoid accept(Object id) => _guard(() => _remote.accept(id));

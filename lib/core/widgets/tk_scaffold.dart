@@ -72,7 +72,7 @@ class TkScaffold extends StatelessWidget {
         backgroundColor: backgroundColor ?? AppColors.background,
         body: Column(
           children: [
-            const _TopBar(),
+            _TopBar(showSwitches: showCatalogueSwitches),
             if (topExtra != null) Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 0), child: topExtra),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
@@ -102,11 +102,6 @@ class TkScaffold extends StatelessWidget {
                 ],
               ),
             ),
-            if (showCatalogueSwitches)
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: CatalogueSwitchesBar(),
-              ),
             if (bottom != null) bottom!,
             Expanded(child: body),
           ],
@@ -121,7 +116,10 @@ class TkScaffold extends StatelessWidget {
 /// Header: soft white-to-cream gradient, logo on the left, bell and profile ring on the right,
 /// and a thin orange gradient line along the bottom edge.
 class _TopBar extends StatelessWidget {
-  const _TopBar();
+  const _TopBar({this.showSwitches = false});
+
+  /// Dashboard: the Standard / 30 min switches sit in the header, between the logo and the bell.
+  final bool showSwitches;
 
   @override
   Widget build(BuildContext context) {
@@ -144,30 +142,17 @@ class _TopBar extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: Row(
                 children: [
-                  Image.asset('assets/images/logo.png', height: 34, filterQuality: FilterQuality.high),
-                  const Spacer(),
+                  Image.asset('assets/images/logo.png', height: 32, filterQuality: FilterQuality.high),
+                  if (showSwitches)
+                    const Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 10),
+                        child: CatalogueSwitchesBar(compact: true),
+                      ),
+                    )
+                  else
+                    const Spacer(),
                   const _BellButton(),
-                  const SizedBox(width: 12),
-                  Container(
-                    padding: const EdgeInsets.all(2.5),
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [AppColors.primary, Color(0xFFFFC65C)],
-                      ),
-                    ),
-                    child: Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                      child: const CircleAvatar(
-                        radius: 15,
-                        backgroundColor: AppColors.slateBg,
-                        backgroundImage: AssetImage('assets/images/avatar_placeholder.png'),
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -225,7 +210,10 @@ class _BellButton extends StatelessWidget {
 
 /// "Standard" and "30 min" catalogue switches (same function as before, web-panel look).
 class CatalogueSwitchesBar extends StatefulWidget {
-  const CatalogueSwitchesBar({super.key});
+  const CatalogueSwitchesBar({super.key, this.compact = false});
+
+  /// Small version for the header.
+  final bool compact;
 
   @override
   State<CatalogueSwitchesBar> createState() => _CatalogueSwitchesBarState();
@@ -240,7 +228,7 @@ class _CatalogueSwitchesBarState extends State<CatalogueSwitchesBar> {
     return Row(
       children: [
         Expanded(child: _pill('Standard', standard, (v) => _confirm('Standard', v, () => standard = v))),
-        const SizedBox(width: 10),
+        SizedBox(width: widget.compact ? 6 : 10),
         Expanded(child: _pill('30 min', quick, (v) => _confirm('30 min', v, () => quick = v))),
       ],
     );
@@ -275,35 +263,39 @@ class _CatalogueSwitchesBarState extends State<CatalogueSwitchesBar> {
 
   Widget _pill(String label, bool on, ValueChanged<bool> onChanged) {
     final color = on ? AppColors.successDeep : AppColors.danger;
+    final c = widget.compact;
     return InkWell(
       borderRadius: BorderRadius.circular(22),
       onTap: () => onChanged(!on),
       child: Container(
-        height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        height: c ? 34 : 40,
+        padding: EdgeInsets.symmetric(horizontal: c ? 6 : 12),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: AppColors.line),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 34,
-              height: 20,
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
-              alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-              child: Container(
-                width: 16,
-                height: 16,
-                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: c ? 28 : 34,
+                height: c ? 16 : 20,
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
+                alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+                child: Container(
+                  width: c ? 12 : 16,
+                  height: c ? 12 : 16,
+                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color)),
-          ],
+              SizedBox(width: c ? 5 : 8),
+              Text(label, style: TextStyle(fontSize: c ? 11.5 : 13, fontWeight: FontWeight.w700, color: color)),
+            ],
+          ),
         ),
       ),
     );

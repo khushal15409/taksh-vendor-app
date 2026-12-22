@@ -33,6 +33,7 @@ class ApiConstants {
   static String orderImages(Object id) => '/vendor/orders/$id/images';
   static String orderQr(Object id) => '/vendor/orders/$id/qr';
   static String orderReady(Object id) => '/vendor/orders/$id/ready-to-ship';
+  static String orderLabelLink(Object id) => '/vendor/orders/$id/label-link';
 
   /// Uploads (photos of papers) can be slow on a mobile connection.
   static const Duration uploadTimeout = Duration(minutes: 3);

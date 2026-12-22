@@ -9,6 +9,7 @@ import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../domain/entities/vendor_order.dart';
 import '../bloc/orders_cubit.dart';
 import '../widgets/order_action_sheets.dart';
+import '../widgets/label_opener.dart';
 import '../widgets/order_card.dart';
 import '../widgets/order_status_grid.dart';
 import '../widgets/terms_dialog.dart';
@@ -249,7 +250,7 @@ class _DashboardPageState extends State<DashboardPage> {
           onReject: () => _reject(o),
           onReady: () => _ready(o),
           onGetHelp: () => showOrderHelpSheet(context, o),
-          onPrintLabel: () => _toast('Label printing from the app is coming soon. Use the web panel for now.'),
+          onPrintLabel: () => printLabelWithToast(context, o.id),
         ),
       if (st.loadingMore)
         const Padding(
