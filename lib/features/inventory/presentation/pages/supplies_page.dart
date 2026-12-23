@@ -35,6 +35,21 @@ class _SuppliesPageState extends State<SuppliesPage> {
   late final List<SupplyRequest> requests = List<SupplyRequest>.of(mockSupplyRequests);
   DateTime? from;
   DateTime? to;
+  String query = '';
+
+  Future<void> _openDateFilter() async {
+    final i = await showTkFilterSheet(context,
+        title: 'Filter by date', options: ['From: ${_fmt(from)}', 'To: ${_fmt(to)}', 'Clear dates']);
+    if (i == null || !mounted) return;
+    if (i == 2) {
+      setState(() {
+        from = null;
+        to = null;
+      });
+    } else {
+      await _pickDate(i == 0);
+    }
+  }
 
   int _count(String s) => requests.where((r) => r.stage == s).length;
 
@@ -105,23 +120,15 @@ class _SuppliesPageState extends State<SuppliesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final list = requests.where((r) => r.stage == stage).toList();
+    final q = query.trim().toLowerCase();
+    final list = requests.where((r) => r.stage == stage && r.number.toLowerCase().contains(q)).toList();
     return TkScaffold(
       title: 'Supplies',
       route: AppRoutes.supplies,
       isRoot: true,
-      showCatalogueSwitches: true,
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Text(
-              'Ask Taksh for the things you pack and ship with - bags, seals, slips. Admin sends your request to a '
-              'center that has them, and once they reach you, mark them received so your own stock is right.',
-              style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.slate500),
-            ),
-          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
@@ -132,7 +139,7 @@ class _SuppliesPageState extends State<SuppliesPage> {
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           if (!stockTab) ..._requestsView(list) else _stockView(),
         ],
       ),
@@ -162,57 +169,21 @@ class _SuppliesPageState extends State<SuppliesPage> {
         selected: _stages.indexOf(stage),
         onChanged: (i) => setState(() => stage = _stages[i]),
         counts: [for (final s in _stages) _count(s)],
+        icons: const [Icons.access_time, Icons.check_circle_outline, Icons.cancel_outlined],
+        iconColors: const [Color(0xFFD97706), Color(0xFF16A34A), Color(0xFFDC2626)],
       ),
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-        child: TkCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Ask for supplies',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-              const SizedBox(height: 2),
-              const Text('Add a line for each thing you need.',
-                  style: TextStyle(fontSize: 12, color: AppColors.slate500)),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: TkButton('New request', icon: Icons.add, onPressed: _openForm),
-              ),
-            ],
-          ),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: TkSearchBar(
+          hint: 'Search by request number',
+          onChanged: (v) => setState(() => query = v),
+          filterActive: from != null || to != null,
+          onFilter: _openDateFilter,
         ),
       ),
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(_stageLabels[stage] ?? stage,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-            ),
-            Text('${list.length} ${list.length == 1 ? 'request' : 'requests'}',
-                style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
-          ],
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          children: [
-            Expanded(child: _dateButton('From', from, () => _pickDate(true))),
-            const SizedBox(width: 8),
-            Expanded(child: _dateButton('To', to, () => _pickDate(false))),
-            if (from != null || to != null)
-              TextButton(
-                onPressed: () => setState(() {
-                  from = null;
-                  to = null;
-                }),
-                child: const Text('Clear'),
-              ),
-          ],
-        ),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: TkButton('New request', icon: Icons.add, onPressed: _openForm),
       ),
       const SizedBox(height: 8),
       if (list.isEmpty)
@@ -236,22 +207,7 @@ class _SuppliesPageState extends State<SuppliesPage> {
               onMessage: (m) => setState(() => r.messages.add('You: $m')),
             ),
           ),
-      const Padding(
-        padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
-        child: Text(
-          'A request goes to admin first. They send it to a center that has the items, and that center hands them '
-          'over. Nothing is added to your stock until you mark it received here.',
-          style: TextStyle(fontSize: 12, height: 1.5, color: AppColors.slate500),
-        ),
-      ),
     ];
-  }
-
-  Widget _dateButton(String label, DateTime? value, VoidCallback onTap) {
-    return OutlinedButton(
-      onPressed: onTap,
-      child: Text('$label: ${_fmt(value)}', style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
-    );
   }
 
   Widget _stockView() {

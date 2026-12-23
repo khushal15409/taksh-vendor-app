@@ -66,6 +66,7 @@ VendorOrder vendorOrderFromApi(Map<String, dynamic> j) => VendorOrder(
       customer: '',
       selling: _d(j['selling']),
       charge: _d(j['taksh_charge']),
+      imageUrl: j['image'] is String ? j['image'] as String : null,
     );
 
 /// GET /vendor/orders/{id} as the detail screen's entity.

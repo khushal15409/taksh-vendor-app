@@ -17,6 +17,8 @@ class ReturnsPage extends StatefulWidget {
 
 class _ReturnsPageState extends State<ReturnsPage> {
   int tab = 0; // 0 = on the way, 1 = returned
+  int sort = 0;
+  String query = '';
 
   @override
   Widget build(BuildContext context) {
@@ -24,56 +26,54 @@ class _ReturnsPageState extends State<ReturnsPage> {
     final returned = mockReturns.where((r) => r.arrived).toList();
     final shown = tab == 0 ? onTheWay : returned;
     final charge = shown.fold<double>(0, (s, r) => s + r.returnCharge * r.qty);
+    final q = query.trim().toLowerCase();
+    final list = shown.where((r) => r.orderNumber.toLowerCase().contains(q) || r.product.toLowerCase().contains(q)).toList();
+    if (sort == 1) list.sort((a, b) => (b.returnCharge * b.qty).compareTo(a.returnCharge * a.qty));
 
     return TkScaffold(
       title: 'Return Orders',
       route: AppRoutes.returns,
       isRoot: true,
-      showCatalogueSwitches: true,
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Text(
-              'Items a customer sent back, once admin has approved the return and the pickup has started.',
-              style: TextStyle(fontSize: 13, color: AppColors.slate500),
+          // "On the way" and "Back with you" also switch the list below.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: StatusPillGrid(
+              columns: 2,
+              labels: const ['On the way', 'Back with you', 'Returns shown', 'Return charge on these'],
+              icons: const [Icons.local_shipping_outlined, Icons.inventory_2_outlined, Icons.keyboard_return, Icons.currency_rupee],
+              colors: const [AppColors.info, AppColors.success, AppColors.returns, AppColors.danger],
+              counts: [onTheWay.length, returned.length, shown.length, rupees(charge)],
+              selected: tab,
+              onChanged: (i) {
+                if (i < 2) setState(() => tab = i);
+              },
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.6,
-              children: [
-                TkStatTile(label: 'Returns shown', value: '${shown.length}', icon: Icons.keyboard_return, color: AppColors.returns),
-                TkStatTile(label: 'On the way', value: '${onTheWay.length}', icon: Icons.local_shipping_outlined, color: AppColors.info),
-                TkStatTile(label: 'Back with you', value: '${returned.length}', icon: Icons.inventory_2_outlined, color: AppColors.success),
-                TkStatTile(label: 'Return charge on these', value: rupees(charge), icon: Icons.currency_rupee, color: AppColors.danger),
-              ],
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: TkSearchBar(
+              hint: 'Search by order or product',
+              onChanged: (v) => setState(() => query = v),
+              filterActive: sort != 0,
+              onFilter: () async {
+                final i = await showTkFilterSheet(context,
+                    title: 'Sort returns', options: const ['Default', 'Return charge: high to low'], selected: sort);
+                if (i != null && mounted) setState(() => sort = i);
+              },
             ),
           ),
-          const SizedBox(height: 14),
-          TkTabPills(
-            labels: const ['On the way', 'Returned'],
-            selected: tab,
-            onChanged: (i) => setState(() => tab = i),
-            counts: [onTheWay.length, returned.length],
-          ),
-          const SizedBox(height: 8),
-          if (shown.isEmpty)
+          if (list.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 24),
               child: TkEmptyState(
-                message: tab == 1 ? 'Nothing here\nNo return has reached you yet.' : 'Nothing here\nNo return is on its way to you.',
+                message: 'No returns found',
               ),
             )
           else
-            for (final r in shown)
+            for (final r in list)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
                 child: _ReturnCard(item: r),
@@ -101,6 +101,8 @@ class _ReturnCard extends StatelessWidget {
         children: [
           Row(
             children: [
+              const OrderThumb(size: 44),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(item.orderNumber,
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slate900)),

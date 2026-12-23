@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import 'menu_items.dart';
+import 'status_pill_grid.dart';
 
 /// White rounded card with the web panel's soft border.
 class TkCard extends StatelessWidget {
@@ -85,9 +86,8 @@ class TkBadge extends StatelessWidget {
   }
 }
 
-/// Status / filter tabs: one horizontal, scrollable row of chips (like the web panel's order tabs).
-/// The selected chip is solid orange; each chip can carry a count. [icons] / [iconColors] are
-/// accepted so callers do not change, but the professional look shows text and counts only.
+/// Status / filter tabs. With [counts] they are the dashboard's count buttons (colourful icons);
+/// without counts they are one horizontal, scrollable row of chips.
 class TkTabPills extends StatelessWidget {
   const TkTabPills({
     super.key,
@@ -107,6 +107,20 @@ class TkTabPills extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (counts != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: StatusPillGrid(
+          columns: labels.length < 3 ? labels.length : 3,
+          labels: labels,
+          icons: icons ?? List<IconData>.filled(labels.length, Icons.label_outline),
+          colors: iconColors,
+          counts: counts!,
+          selected: selected,
+          onChanged: onChanged,
+        ),
+      );
+    }
     return SizedBox(
       height: 42,
       child: ListView.separated(
@@ -121,7 +135,6 @@ class TkTabPills extends StatelessWidget {
 
   Widget _chip(int i) {
     final on = i == selected;
-    final hasCount = counts != null && i < counts!.length;
     return GestureDetector(
       onTap: () => onChanged(i),
       child: Container(
@@ -138,74 +151,8 @@ class TkTabPills extends StatelessWidget {
               labels[i],
               style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: on ? Colors.white : AppColors.slate700),
             ),
-            if (hasCount) ...[
-              const SizedBox(width: 8),
-              Container(
-                constraints: const BoxConstraints(minWidth: 22),
-                height: 20,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: on ? Colors.white.withValues(alpha: 0.25) : const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${counts![i]}',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: on ? Colors.white : AppColors.slate700),
-                ),
-              ),
-            ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Number tile used on the dashboard / KPI / wallet summaries.
-class TkStatTile extends StatelessWidget {
-  const TkStatTile({
-    super.key,
-    required this.label,
-    required this.value,
-    this.icon,
-    this.color = AppColors.primary,
-    this.caption,
-  });
-  final String label;
-  final String value;
-  final IconData? icon;
-  final Color color;
-  final String? caption;
-
-  @override
-  Widget build(BuildContext context) {
-    return TkCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              if (icon != null) IconTile(icon: icon!, color: color, size: 36),
-              if (icon != null) const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: AppColors.slate500, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text)),
-          if (caption != null) ...[
-            const SizedBox(height: 2),
-            Text(caption!, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
-          ],
-        ],
       ),
     );
   }
@@ -301,33 +248,6 @@ class TkDropdown extends StatelessWidget {
   }
 }
 
-/// Search box used on list pages (same as the web order search).
-class TkSearchField extends StatelessWidget {
-  const TkSearchField({super.key, this.hint = 'Search here...', this.onChanged});
-  final String hint;
-  final ValueChanged<String>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    OutlineInputBorder b(Color c) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: c),
-        );
-    return TextField(
-      onChanged: onChanged,
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
-        prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-        enabledBorder: b(AppColors.borderSoft),
-        border: b(AppColors.borderSoft),
-        focusedBorder: b(AppColors.primary),
-      ),
-    );
-  }
-}
-
 class TkEmptyState extends StatelessWidget {
   const TkEmptyState({super.key, required this.message, this.icon = Icons.inbox_outlined});
   final String message;
@@ -337,7 +257,7 @@ class TkEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

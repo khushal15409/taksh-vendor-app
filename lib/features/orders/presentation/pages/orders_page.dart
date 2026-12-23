@@ -8,11 +8,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../dashboard/data/order_mappers.dart';
 import '../../../dashboard/domain/entities/vendor_order.dart';
-import '../../../dashboard/presentation/widgets/order_status_grid.dart';
 import '../bloc/orders_list_cubit.dart';
 import '../widgets/money.dart';
 import '../widgets/order_status_badge.dart';
-import '../widgets/price_split.dart';
 
 /// The Orders page: the same module as the vendor web panel's Orders page, live from the API.
 class OrdersPage extends StatelessWidget {
@@ -37,6 +35,15 @@ class _OrdersView extends StatefulWidget {
 class _OrdersViewState extends State<_OrdersView> {
   final _scroll = ScrollController();
 
+  static const List<String> _sorts = ['Newest first', 'Amount: high to low', 'Amount: low to high'];
+  int _sort = 0;
+
+  /// Sorts the orders loaded so far.
+  List<VendorOrder> _sorted(List<VendorOrder> list) {
+    if (_sort == 0) return list;
+    return [...list]..sort((a, b) => _sort == 1 ? b.amount.compareTo(a.amount) : a.amount.compareTo(b.amount));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -60,7 +67,6 @@ class _OrdersViewState extends State<_OrdersView> {
       title: 'Orders',
       route: AppRoutes.orders,
       isRoot: true,
-      showCatalogueSwitches: true,
       body: BlocBuilder<OrdersListCubit, OrdersListState>(
         builder: (context, s) {
           final waiting = s.counts.of('received') + s.counts.of('accepted') + s.counts.of('ready');
@@ -69,64 +75,71 @@ class _OrdersViewState extends State<_OrdersView> {
             child: ListView(
               controller: _scroll,
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.only(bottom: 16),
               children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 16, 16, 12),
-                  child: Text(
-                    'Every order placed for your products, and what each one settles to you.',
-                    style: TextStyle(fontSize: 13, color: AppColors.slate500),
-                  ),
-                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 1.6,
-                    children: [
-                      TkStatTile(label: 'Orders shown', value: '${s.total}', icon: Icons.assignment_outlined, color: AppColors.orders),
-                      TkStatTile(label: 'You get', value: rupees(s.youGet), icon: Icons.currency_rupee, color: const Color(0xFF16A34A)),
-                      TkStatTile(label: 'Waiting on you', value: '$waiting', icon: Icons.hourglass_empty, color: const Color(0xFFCA8A04)),
-                      TkStatTile(label: 'Delivered', value: '${s.counts.of('delivered')}', icon: Icons.check_circle_outline, color: const Color(0xFF16A34A)),
-                    ],
+                  child: StatusPillGrid(
+                    columns: 2,
+              labels: const ['Orders shown', 'You get', 'Waiting on you', 'Delivered'],
+                    icons: const [Icons.assignment_outlined, Icons.currency_rupee, Icons.hourglass_empty, Icons.check_circle_outline],
+                    colors: const [AppColors.orders, Color(0xFF16A34A), Color(0xFFCA8A04), Color(0xFF0D9488)],
+                    counts: [s.total, rupees(s.youGet), waiting, s.counts.of('delivered')],
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: AppColors.slateBg,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.borderSoft),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(child: _segment('Standard Delivery', s.counts.standard, !s.quick, () => cubit.setQuick(false))),
-                        Expanded(child: _segment('Quick Delivery', s.counts.quick, s.quick, () => cubit.setQuick(true))),
-                      ],
-                    ),
+                  child: StatusPillGrid(
+                    columns: 2,
+                    labels: const ['Standard Delivery', 'Quick Delivery'],
+                    icons: const [Icons.local_shipping_outlined, Icons.bolt],
+                    colors: const [Color(0xFF7C3AED), Color(0xFFF97316)],
+                    counts: [s.counts.standard, s.counts.quick],
+                    selected: s.quick ? 1 : 0,
+                    onChanged: (i) => cubit.setQuick(i == 1),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: OrderStatusGrid(
-                    columns: 4,
+                  child: StatusPillGrid(
+                    columns: 3,
                     labels: [for (final f in kOrderFilters) f.$2],
+                    icons: const [
+                      Icons.apps,
+                      Icons.access_time,
+                      Icons.check_circle_outline,
+                      Icons.inventory_2_outlined,
+                      Icons.send_outlined,
+                      Icons.task_alt,
+                      Icons.cancel_outlined,
+                    ],
+                    colors: const [
+                      Color(0xFF2563EB),
+                      Color(0xFFD97706),
+                      Color(0xFF16A34A),
+                      Color(0xFF9333EA),
+                      Color(0xFF0EA5E9),
+                      Color(0xFF0D9488),
+                      Color(0xFFDC2626),
+                    ],
+                    counts: [for (final f in kOrderFilters) s.counts.of(f.$1)],
                     selected: kOrderFilters.indexWhere((f) => f.$1 == s.status),
                     onChanged: (i) => cubit.setStatus(kOrderFilters[i].$1),
-                    counts: [for (final f in kOrderFilters) s.counts.of(f.$1)],
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: TkSearchField(hint: 'Search orders', onChanged: cubit.search),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: TkSearchBar(
+                    hint: 'Search orders',
+                    onChanged: cubit.search,
+                    filterActive: _sort != 0,
+                    onFilter: () async {
+                      final i = await showTkFilterSheet(context, title: 'Sort orders', options: _sorts, selected: _sort);
+                      if (i != null && mounted) setState(() => _sort = i);
+                    },
+                  ),
                 ),
                 if (s.loading)
                   const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: CircularProgressIndicator()))
@@ -145,11 +158,11 @@ class _OrdersViewState extends State<_OrdersView> {
                   const Padding(
                     padding: EdgeInsets.only(top: 24),
                     child: TkEmptyState(
-                      message: 'Nothing in this tab\nTry another status, or the other delivery type.',
+                      message: 'No orders found',
                     ),
                   )
                 else ...[
-                  for (final o in s.orders)
+                  for (final o in _sorted(s.orders))
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
                       child: _OrderCard(order: o),
@@ -165,28 +178,6 @@ class _OrdersViewState extends State<_OrdersView> {
     );
   }
 
-  Widget _segment(String label, int count, bool on, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: on ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: on ? AppColors.primary : Colors.transparent),
-        ),
-        child: Text(
-          '$label ($count)',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: on ? AppColors.primary : AppColors.slate500,
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _OrderCard extends StatelessWidget {
@@ -205,11 +196,14 @@ class _OrderCard extends StatelessWidget {
         children: [
           Row(
             children: [
+              OrderThumb(url: order.imageUrl, size: 44),
+              const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  order.number,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slate900),
-                ),
+                child: FittedBox(
+ fit: BoxFit.scaleDown,
+ alignment: Alignment.centerLeft,
+ child: Text(order.number, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+ ),
               ),
               if (!done) OrderStatusBadge(key),
             ],
@@ -220,7 +214,14 @@ class _OrderCard extends StatelessWidget {
             style: const TextStyle(fontSize: 12, color: AppColors.slate500),
           ),
           const SizedBox(height: 10),
-          PriceSplit(youGet: order.amount, selling: order.selling, charge: order.charge),
+          Text('You get ${rupees(order.amount)}',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
+          const SizedBox(height: 8),
+          PriceColumns(
+            selling: rupees(order.selling),
+            charge: rupees(order.charge),
+            customerPays: rupees(order.selling + order.charge),
+          ),
           const SizedBox(height: 12),
           Row(
             children: [

@@ -24,22 +24,14 @@ class _ReviewsPageState extends State<ReviewsPage> {
       title: 'Product Reviews',
       route: AppRoutes.reviews,
       isRoot: true,
-      showCatalogueSwitches: true,
       body: mockReviewedProducts.isEmpty
           ? const TkEmptyState(
               message: "No products with reviews\nYou don't have any products with reviews yet",
               icon: Icons.star_outline,
             )
           : ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    'View and manage reviews for your products',
-                    style: TextStyle(fontSize: 13, color: AppColors.slate500),
-                  ),
-                ),
                 for (final p in mockReviewedProducts)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),

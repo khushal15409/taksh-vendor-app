@@ -43,6 +43,7 @@ class WalletPage extends StatefulWidget {
 class _WalletPageState extends State<WalletPage> {
   int tab = 0;
   int range = 4;
+  String query = '';
 
   void _snack(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
@@ -67,7 +68,10 @@ class _WalletPageState extends State<WalletPage> {
   @override
   Widget build(BuildContext context) {
     const s = mockWalletSummary;
-    final entries = mockWalletEntries.where((e) => e.tab == tab).toList();
+    final q = query.trim().toLowerCase();
+    final entries = mockWalletEntries
+        .where((e) => e.tab == tab && (e.title.toLowerCase().contains(q) || e.subtitle.toLowerCase().contains(q)))
+        .toList();
     return TkScaffold(
       title: 'Wallet',
       route: AppRoutes.wallet,
@@ -76,71 +80,45 @@ class _WalletPageState extends State<WalletPage> {
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
             child: _BalanceCard(onWithdraw: _openWithdraw),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: _MiniStat('Pending', _money(s.pending), 'Earned, paid once the return window ends', const Color(0xFFF59E0B))),
-                const SizedBox(width: 12),
-                Expanded(child: _MiniStat('Withdrawn', _money(s.withdrawn), 'Paid to your bank', const Color(0xFF0EA5E9))),
-              ],
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: StatusPillGrid(
+              columns: 2,
+              labels: const ['Pending', 'Withdrawn', 'Waiting', 'Lifetime earned'],
+              icons: const [Icons.hourglass_empty, Icons.account_balance_outlined, Icons.pending_actions_outlined, Icons.savings_outlined],
+              colors: const [Color(0xFFF59E0B), Color(0xFF0EA5E9), AppColors.attributes, Color(0xFF16A34A)],
+              counts: [_money(s.pending), _money(s.withdrawn), _money(s.waiting), _money(s.lifetime)],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: _MiniStat('Waiting', _money(s.waiting), 'Withdrawal requests under review', AppColors.attributes)),
-                const SizedBox(width: 12),
-                Expanded(child: _MiniStat('Lifetime earned', _money(s.lifetime), 'Everything that reached your wallet', const Color(0xFF16A34A))),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           TkTabPills(
             labels: const ['Pending', 'Paid', 'Withdrawals'],
+            counts: [for (var t = 0; t < 3; t++) mockWalletEntries.where((e) => e.tab == t).length],
+            icons: const [Icons.hourglass_empty, Icons.check_circle_outline, Icons.account_balance_outlined],
+            iconColors: const [Color(0xFFD97706), Color(0xFF16A34A), Color(0xFF2563EB)],
             selected: tab,
             onChanged: (i) => setState(() {
               tab = i;
-              range = i == 0 ? 4 : 0;
+              range = 4;
             }),
           ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 38,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: walletRanges.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (_, i) {
-                final on = i == range;
-                return GestureDetector(
-                  onTap: () => setState(() => range = i),
-                  child: Container(
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: on ? AppColors.slate900 : Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: on ? AppColors.slate900 : AppColors.borderSoft),
-                    ),
-                    child: Text(
-                      walletRanges[i],
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: on ? Colors.white : AppColors.slate700),
-                    ),
-                  ),
-                );
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: TkSearchBar(
+              hint: 'Search entries',
+              onChanged: (v) => setState(() => query = v),
+              filterActive: range != 4,
+              onFilter: () async {
+                final i = await showTkFilterSheet(context, title: 'Period', options: walletRanges, selected: range);
+                if (i != null && mounted) setState(() => range = i);
               },
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Row(
               children: [
                 Expanded(
@@ -169,7 +147,7 @@ class _WalletPageState extends State<WalletPage> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           if (entries.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 24),
@@ -237,43 +215,6 @@ class _BalanceCard extends StatelessWidget {
               label: const Text('Withdraw', style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MiniStat extends StatelessWidget {
-  const _MiniStat(this.label, this.value, this.hint, this.dot);
-  final String label;
-  final String value;
-  final String hint;
-  final Color dot;
-
-  @override
-  Widget build(BuildContext context) {
-    return TkCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.slate500)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-          ),
-          const SizedBox(height: 4),
-          Text(hint, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), height: 1.4)),
         ],
       ),
     );

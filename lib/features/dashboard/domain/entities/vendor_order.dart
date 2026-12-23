@@ -36,6 +36,7 @@ class VendorOrder {
     required this.customer,
     this.selling = 0,
     this.charge = 0,
+    this.imageUrl,
   });
 
   final int id;
@@ -53,6 +54,9 @@ class VendorOrder {
   final double selling;
   final double charge;
 
+  /// Picture of the first product in the order.
+  final String? imageUrl;
+
   String get deliveryLabel => isQuick ? '30 min' : 'Standard';
 
   VendorOrder copyWith({OrderStatus? status}) => VendorOrder(
@@ -66,5 +70,6 @@ class VendorOrder {
         customer: customer,
         selling: selling,
         charge: charge,
+        imageUrl: imageUrl,
       );
 }

@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
-import '../../../orders/presentation/widgets/price_split.dart';
+import '../../../orders/presentation/widgets/money.dart';
 import '../../data/mock/inventory_mock.dart';
 import '../../domain/entities/inventory_item.dart';
 
@@ -19,6 +19,7 @@ class InventoryPage extends StatefulWidget {
 
 class _InventoryPageState extends State<InventoryPage> {
   String query = '';
+  int sort = 0;
   String filter = 'All';
 
   int _countOf(String status) => mockInventory.where((i) => i.status == status).length;
@@ -30,81 +31,45 @@ class _InventoryPageState extends State<InventoryPage> {
         .where((i) => filter == 'All' || i.status == filter)
         .where((i) => q.isEmpty || i.name.toLowerCase().contains(q) || i.sku.toLowerCase().contains(q))
         .toList();
+    if (sort != 0) rows.sort((a, b) => sort == 1 ? a.qty.compareTo(b.qty) : b.qty.compareTo(a.qty));
 
     return TkScaffold(
       title: 'Inventory Management',
       route: AppRoutes.inventory,
       isRoot: true,
-      showCatalogueSwitches: true,
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Text('Manage product stock and availability',
-                style: TextStyle(fontSize: 13, color: AppColors.slate500)),
-          ),
+          // Count buttons double as the stock filter (first one shows all variants).
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.9,
-              children: [
-                TkStatTile(label: 'Total Variants', value: '${mockInventory.length}', color: AppColors.inventory),
-                TkStatTile(label: 'In Stock', value: '${_countOf('In Stock')}', color: const Color(0xFF16A34A)),
-                TkStatTile(label: 'Low Stock', value: '${_countOf('Low Stock')}', color: const Color(0xFFCA8A04)),
-                TkStatTile(label: 'Out Of Stock', value: '${_countOf('Out Of Stock')}', color: const Color(0xFFDC2626)),
-              ],
+            child: StatusPillGrid(
+              columns: 2,
+              labels: const ['Total Variants', 'In Stock', 'Low Stock', 'Out Of Stock'],
+              icons: const [Icons.widgets_outlined, Icons.check_circle_outline, Icons.warning_amber_rounded, Icons.cancel_outlined],
+              colors: const [AppColors.inventory, Color(0xFF16A34A), Color(0xFFCA8A04), Color(0xFFDC2626)],
+              counts: [mockInventory.length, _countOf('In Stock'), _countOf('Low Stock'), _countOf('Out Of Stock')],
+              selected: _filters.indexOf(filter),
+              onChanged: (i) => setState(() => filter = _filters[i]),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-            child: TkSearchField(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: TkSearchBar(
               hint: 'Search by product name or SKU',
               onChanged: (v) => setState(() => query = v),
-            ),
-          ),
-          SizedBox(
-            height: 40,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: _filters.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (_, i) {
-                final on = _filters[i] == filter;
-                return GestureDetector(
-                  onTap: () => setState(() => filter = _filters[i]),
-                  child: Container(
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: on ? AppColors.primarySoft : Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: on ? AppColors.primary : const Color(0xFFE2E8F0)),
-                    ),
-                    child: Text(
-                      _filters[i],
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: on ? AppColors.primary : AppColors.slate500,
-                      ),
-                    ),
-                  ),
-                );
+              filterActive: sort != 0,
+              onFilter: () async {
+                final i = await showTkFilterSheet(context,
+                    title: 'Sort stock', options: const ['Default', 'Quantity: low to high', 'Quantity: high to low'], selected: sort);
+                if (i != null && mounted) setState(() => sort = i);
               },
             ),
           ),
-          const SizedBox(height: 8),
           if (rows.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 24),
-              child: TkEmptyState(message: 'No items match this filter\nTry another filter or view All'),
+              child: TkEmptyState(message: 'No items found'),
             )
           else
             for (final item in rows)
@@ -161,7 +126,14 @@ class _InventoryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          PriceSplit(youGet: item.youGet, selling: item.selling, charge: item.charge),
+          Text('You get ${rupees(item.youGet)}',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
+          const SizedBox(height: 8),
+          PriceColumns(
+            selling: rupees(item.selling),
+            charge: rupees(item.charge),
+            customerPays: rupees(item.selling + item.charge),
+          ),
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,

@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/price_columns.dart';
+import '../../../../core/widgets/order_thumb.dart';
 import '../../domain/entities/vendor_order.dart';
 import 'format.dart';
 
@@ -72,12 +74,18 @@ class OrderCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    OrderThumb(url: order.imageUrl),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(order.number,
+                          FittedBox(
+ fit: BoxFit.scaleDown,
+ alignment: Alignment.centerLeft,
+ child: Text(order.number,
                               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+ ),
                           const SizedBox(height: 3),
                           Text(order.createdAt, style: const TextStyle(fontSize: 12.5, color: AppColors.slate500)),
                         ],
@@ -93,38 +101,22 @@ class OrderCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(color: const Color(0xFFF5F7FA), borderRadius: BorderRadius.circular(14)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text('You get ${inr(order.amount)}',
-                                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
-                          ),
-                          _pill('${order.deliveryLabel} delivery', null, const Color(0xFF1E293B), null, const Color(0xFF475569)),
-                        ],
+                Row(
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text('You get ${inr(order.amount)}',
+                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
                       ),
-                      const SizedBox(height: 4),
-                      Text.rich(
-                        TextSpan(
-                          style: const TextStyle(fontSize: 12, height: 1.45, color: AppColors.slate500),
-                          children: [
-                            TextSpan(text: 'Selling price ${inr(order.selling)} + Taksh charge ${inr(order.charge)} = Customer pays '),
-                            TextSpan(
-                              text: inr(customer),
-                              style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.slate900),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 8),
+                    _pill('${order.deliveryLabel} delivery', null, const Color(0xFF1E293B), null, const Color(0xFF475569)),
+                  ],
                 ),
+                const SizedBox(height: 8),
+                PriceColumns(selling: inr(order.selling), charge: inr(order.charge), customerPays: inr(customer)),
                 const SizedBox(height: 10),
                 Row(children: _actions()),
               ],

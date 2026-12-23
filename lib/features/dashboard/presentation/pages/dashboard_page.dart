@@ -11,7 +11,6 @@ import '../bloc/orders_cubit.dart';
 import '../widgets/order_action_sheets.dart';
 import '../widgets/label_opener.dart';
 import '../widgets/order_card.dart';
-import '../widgets/order_status_grid.dart';
 import '../widgets/terms_dialog.dart';
 
 class DashboardPage extends StatefulWidget {
@@ -23,6 +22,9 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   static const List<OrderStatus> _tabs = OrderStatus.values;
+
+  static const List<String> _kinds = ['All delivery types', 'Standard', '30 min'];
+  int _kind = 0;
 
   late final OrdersCubit _cubit;
   final TextEditingController _search = TextEditingController();
@@ -129,7 +131,7 @@ class _DashboardPageState extends State<DashboardPage> {
   /// "Welcome, <name>" for the signed-in vendor (just "Welcome" until the name is known).
   String _welcomeTitle(BuildContext context) {
     final name = context.watch<AuthBloc>().state.session?.displayName.trim() ?? '';
-    return name.isEmpty ? 'Welcome' : 'Welcome, $name';
+    return name.isEmpty ? 'Welcome \u{1F44B}' : 'Welcome, $name \u{1F44B}';
   }
 
   @override
@@ -143,9 +145,10 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _buildPage(BuildContext context, OrdersState st) {
     return TkScaffold(
       title: _welcomeTitle(context),
+      subtitle: 'Manage your orders and grow your business',
+      titleArt: ShopArt(width: MediaQuery.sizeOf(context).width < 360 ? 84 : 108),
       route: AppRoutes.dashboard,
       isRoot: true,
-      showCatalogueSwitches: true,
       body: Column(
         children: [
           // Sticky part: status tabs + search stay put while the orders scroll.
@@ -155,6 +158,7 @@ class _DashboardPageState extends State<DashboardPage> {
             child: Column(
               children: [
                 StatusPillGrid(
+                  columns: 3,
                   labels: const ['Orders Received', 'Accepted', 'Ready to Ship', 'On the Way', 'Delivered', 'Cancelled'],
                   icons: const [
                     Icons.access_time,
@@ -164,12 +168,29 @@ class _DashboardPageState extends State<DashboardPage> {
                     Icons.check_circle_outline,
                     Icons.cancel_outlined,
                   ],
+                  colors: const [
+                    Color(0xFFD97706),
+                    Color(0xFF16A34A),
+                    Color(0xFF9333EA),
+                    Color(0xFF2563EB),
+                    Color(0xFF0D9488),
+                    Color(0xFFDC2626),
+                  ],
                   counts: [for (final t in _tabs) st.countOf(t)],
                   selected: _tabs.indexOf(st.tab),
                   onChanged: (i) => _cubit.selectTab(_tabs[i]),
                 ),
-                const SizedBox(height: 10),
-                _searchField(st),
+                const SizedBox(height: 8),
+                TkSearchBar(
+                  controller: _search,
+                  hint: 'Search by order number',
+                  onChanged: _cubit.search,
+                  filterActive: _kind != 0,
+                  onFilter: () async {
+                    final i = await showTkFilterSheet(context, title: 'Delivery type', options: _kinds, selected: _kind);
+                    if (i != null && mounted) setState(() => _kind = i);
+                  },
+                ),
               ],
             ),
           ),
@@ -182,7 +203,6 @@ class _DashboardPageState extends State<DashboardPage> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.only(bottom: 16),
                 children: [
-                  const SizedBox(height: 4),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(children: _listChildren(st)),
@@ -223,26 +243,27 @@ class _DashboardPageState extends State<DashboardPage> {
         ),
       ];
     }
-    if (st.orders.isEmpty) {
+    final orders = [
+      for (final o in st.orders)
+        if (_kind == 0 || o.isQuick == (_kind == 2)) o,
+    ];
+    if (orders.isEmpty && !st.hasMore) {
       return const [
         TkCard(
-          padding: EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+          padding: EdgeInsets.symmetric(vertical: 20, horizontal: 16),
           child: Column(
             children: [
               Icon(Icons.assignment_outlined, size: 48, color: Color(0xFFCBD5E1)),
               SizedBox(height: 12),
               Text('No orders found',
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.slate700)),
-              SizedBox(height: 4),
-              Text("You don't have any orders in this category",
-                  style: TextStyle(fontSize: 12, color: AppColors.slate500)),
             ],
           ),
         ),
       ];
     }
     return [
-      for (final o in st.orders)
+      for (final o in orders)
         OrderCard(
           key: ValueKey<int>(o.id),
           order: o,
@@ -257,43 +278,9 @@ class _DashboardPageState extends State<DashboardPage> {
           padding: EdgeInsets.symmetric(vertical: 12),
           child: Center(child: CircularProgressIndicator(color: AppColors.primary, strokeWidth: 2.5)),
         )
-      else if (!st.hasMore)
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
-          child: Text("You've reached the end of the list",
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF94A3B8))),
-        ),
+      // With the delivery filter on, the list can be too short to scroll, so offer the next page.
+      else if (_kind != 0 && st.hasMore)
+        Center(child: TextButton(onPressed: _cubit.loadMore, child: const Text('Load more'))),
     ];
-  }
-
-  Widget _searchField(OrdersState st) {
-    OutlineInputBorder b(Color c) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: c),
-        );
-    return TextField(
-  controller: _search,
-  onChanged: _cubit.search,
-  decoration: InputDecoration(
-    filled: true,
-    fillColor: Colors.white,
-    hintText: 'Search by order number',
-    hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
-    prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate500),
-    contentPadding: const EdgeInsets.symmetric(vertical: 13),
-    enabledBorder: b(AppColors.line),
-    border: b(AppColors.line),
-    focusedBorder: b(AppColors.primary),
-    suffixIcon: st.query.isEmpty
-        ? null
-        : IconButton(
-            icon: const Icon(Icons.close, size: 18),
-            onPressed: () {
-              _search.clear();
-              _cubit.search('');
-            },
-          ),
-  ),
-);
   }
 }

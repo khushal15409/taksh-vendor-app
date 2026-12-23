@@ -7,7 +7,6 @@ import '../../../../core/widgets/widgets.dart';
 import '../../data/mock/product_mock.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/entities/stock_limits.dart';
-import '../../../dashboard/presentation/widgets/order_status_grid.dart';
 import '../widgets/stock_dot.dart';
 import '../widgets/price_breakup.dart' show PriceBreakupData, rupee;
 
@@ -21,7 +20,9 @@ class ProductsPage extends StatefulWidget {
 class _ProductsPageState extends State<ProductsPage> {
   late List<Product> _products;
   final Map<String, bool> _onSale = {};
-  int _tab = 0; // 0 pending, 1 active, 2 rejected
+  int _tab = 0; // 0 all, 1 pending, 2 approved, 3 rejected
+  bool _grid = false;
+  int _stock = 0; // 0 all, 1 low, 2 out of stock
   int _kind = 0; // 0 all, 1 standard, 2 quick
   String _search = '';
   StockLimits _limits = const StockLimits();
@@ -37,16 +38,18 @@ class _ProductsPageState extends State<ProductsPage> {
 
   static const EdgeInsets _hp = EdgeInsets.symmetric(horizontal: 16);
 
-  ProductStatus get _status =>
-      _tab == 0 ? ProductStatus.pending : (_tab == 1 ? ProductStatus.active : ProductStatus.rejected);
+  static const List<ProductStatus> _statuses = [ProductStatus.pending, ProductStatus.active, ProductStatus.rejected];
 
-  List<Product> get _tabItems => _products.where((p) => p.status == _status).toList();
+  List<Product> get _tabItems =>
+      _tab == 0 ? _products : _products.where((p) => p.status == _statuses[_tab - 1]).toList();
 
   List<Product> get _visible {
     final q = _search.trim().toLowerCase();
     return _tabItems.where((p) {
       if (_kind == 1 && p.isQuick) return false;
       if (_kind == 2 && !p.isQuick) return false;
+      if (_stock == 1 && (p.totalStock <= 0 || p.lowestStock >= _limits.low)) return false;
+      if (_stock == 2 && p.totalStock > 0) return false;
       if (q.isEmpty) return true;
       if (p.name.toLowerCase().contains(q)) return true;
       for (final v in p.variants) {
@@ -76,45 +79,60 @@ class _ProductsPageState extends State<ProductsPage> {
             child: Column(
               children: [
                 StatusPillGrid(
-                  columns: 3,
-                  labels: const ['Pending', 'Approved', 'Rejected'],
-                  icons: const [Icons.access_time, Icons.check_circle_outline, Icons.cancel_outlined],
+                  labels: const ['All Products', 'Pending', 'Approved', 'Rejected', 'Standard', '30 min'],
+                  icons: const [
+                    Icons.inventory_2_outlined,
+                    Icons.access_time,
+                    Icons.check_circle_outline,
+                    Icons.cancel_outlined,
+                    Icons.view_in_ar_outlined,
+                    Icons.bolt,
+                  ],
+                  colors: const [
+                    Color(0xFFF97316),
+                    Color(0xFFD97706),
+                    Color(0xFF16A34A),
+                    Color(0xFFDC2626),
+                    Color(0xFF9333EA),
+                    Color(0xFF2563EB),
+                  ],
                   counts: [
+                    _products.length,
                     _countStatus(ProductStatus.pending),
                     _countStatus(ProductStatus.active),
                     _countStatus(ProductStatus.rejected),
-                  ],
-                  selected: _tab,
-                  onChanged: (i) => setState(() => _tab = i),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TkSearchField(
-                        hint: 'Search products by name or SKU...',
-                        onChanged: (v) => setState(() => _search = v),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    _stockButton(),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                _kindSwitch(
-                  ['All', 'Standard', '30 min'],
-                  [
-                    tabItems.length,
                     tabItems.where((p) => !p.isQuick).length,
                     tabItems.where((p) => p.isQuick).length,
                   ],
+                  // First four pick the status; Standard / 30 min narrow it further (tap again to undo).
+                  selected: _tab,
+                  alsoSelected: _kind == 0 ? -1 : 3 + _kind,
+                  onChanged: (i) => setState(() {
+                    if (i == 0) {
+                      _tab = 0;
+                      _kind = 0;
+                    } else if (i < 4) {
+                      _tab = i;
+                    } else {
+                      _kind = _kind == i - 3 ? 0 : i - 3;
+                    }
+                  }),
+                ),
+                const SizedBox(height: 8),
+                TkSearchBar(
+                  hint: 'Search name or SKU',
+                  onChanged: (v) => setState(() => _search = v),
+                  filterActive: _stock != 0,
+                  onFilter: _openFilter,
+                  gridView: _grid,
+                  onToggleView: () => setState(() => _grid = !_grid),
                 ),
               ],
             ),
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(0, 4, 0, 90),
+              padding: const EdgeInsets.only(bottom: 90),
               children: [
                 if (items.isEmpty)
                   Padding(
@@ -122,24 +140,25 @@ class _ProductsPageState extends State<ProductsPage> {
                     child: TkEmptyState(
                       message: _search.trim().isNotEmpty
                           ? 'No products found'
-                          : (_tab == 0
-                              ? 'No products pending approval'
-                              : (_tab == 1 ? 'No approved products yet' : 'No rejected products')),
+                          : 'No products here',
                       icon: Icons.inventory_2_outlined,
                     ),
                   )
-                else ...[
-                  for (final p in items) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: _card(p)),
-                  const Center(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                        "You've reached the end of the list",
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF94A3B8)),
+                else if (_grid)
+                  for (var i = 0; i < items.length; i += 2)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: _gridCard(items[i])),
+                          const SizedBox(width: 8),
+                          Expanded(child: i + 1 < items.length ? _gridCard(items[i + 1]) : const SizedBox.shrink()),
+                        ],
                       ),
-                    ),
-                  ),
-                ],
+                    )
+                else
+                  for (final p in items) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: _card(p)),
               ],
             ),
           ),
@@ -148,32 +167,48 @@ class _ProductsPageState extends State<ProductsPage> {
     );
   }
 
-  /// Round button with the red / amber / green dots; opens the stock colour limits.
-  Widget _stockButton() {
-    return Tooltip(
-      message: 'Stock colours',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: _openStockLimits,
-        child: Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.line),
-          ),
-          child: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+  Future<void> _openFilter() async {
+    final i = await showTkFilterSheet(context,
+        title: 'Filter products', options: const ['All stock', 'Low stock', 'Out of stock', 'Stock colour limits'], selected: _stock);
+    if (i == null || !mounted) return;
+    if (i == 3) {
+      _openStockLimits();
+    } else {
+      setState(() => _stock = i);
+    }
+  }
+
+  /// Small card for the grid view; opens the product.
+  Widget _gridCard(Product p) {
+    final gst = double.tryParse(p.gstSlab.replaceAll('%', '')) ?? 0;
+    final split = PriceBreakupData(mrp: p.minSelling, gstPercent: gst);
+    return TkCard(
+      padding: const EdgeInsets.all(10),
+      onTap: () => context.push(AppRoutes.productDetailOf(p.id)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              StockDot(color: AppColors.danger, size: 6),
-              SizedBox(width: 2),
-              StockDot(color: AppColors.warning, size: 6),
-              SizedBox(width: 2),
-              StockDot(color: AppColors.success, size: 6),
+              const ProductImagePlaceholder(size: 44),
+              const Spacer(),
+              StockDot(color: stockColor(p.lowestStock, _limits)),
             ],
           ),
-        ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 34,
+            child: Text(p.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+          ),
+          const SizedBox(height: 4),
+          Text('You get ${rupee(split.youGet)}',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
+          Text(p.totalStock > 0 ? '${p.totalStock} units' : 'Out of stock',
+              style: const TextStyle(fontSize: 11.5, color: AppColors.slate500)),
+        ],
       ),
     );
   }
@@ -203,70 +238,6 @@ class _ProductsPageState extends State<ProductsPage> {
             child: const Icon(Icons.add, size: 24, color: Colors.white),
           ),
         ),
-      ),
-    );
-  }
-
-  /// All / Standard / 30 min: a white box, the selected one is dark navy (as on the web panel).
-  Widget _kindSwitch(List<String> labels, List<int> counts) {
-    const icons = <IconData?>[null, Icons.view_in_ar_outlined, Icons.bolt];
-    return Container(
-      height: 50,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => setState(() => _kind = i),
-                child: Container(
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: _kind == i ? const Color(0xFF0B1536) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (icons[i] != null) ...[
-                          Icon(icons[i], size: 16, color: _kind == i ? Colors.white : AppColors.slate700),
-                          const SizedBox(width: 6),
-                        ],
-                        Text(
-                          labels[i],
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: _kind == i ? Colors.white : AppColors.slate700,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: _kind == i ? Colors.white.withValues(alpha: 0.18) : const Color(0xFFE8EDF3),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text('${counts[i]}',
-                              style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: _kind == i ? Colors.white : AppColors.slate700)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }
@@ -340,32 +311,13 @@ class _ProductsPageState extends State<ProductsPage> {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                        decoration: BoxDecoration(color: const Color(0xFFF5F7FA), borderRadius: BorderRadius.circular(14)),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('You get ${rupee(split.youGet)}',
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
-                            const SizedBox(height: 3),
-                            Text.rich(
-                              TextSpan(
-                                style: const TextStyle(fontSize: 11.5, height: 1.4, color: AppColors.slate500),
-                                children: [
-                                  TextSpan(
-                                      text:
-                                          'Selling price ${rupee(p.minSelling)} + Taksh charge ${rupee(PriceBreakupData.takshCharge)} = Customer pays '),
-                                  TextSpan(
-                                    text: rupee(split.customerPays),
-                                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.slate900),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
+                      Text('You get ${rupee(split.youGet)}',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
+                      const SizedBox(height: 8),
+                      PriceColumns(
+                        selling: rupee(p.minSelling),
+                        charge: rupee(PriceBreakupData.takshCharge),
+                        customerPays: rupee(split.customerPays),
                       ),
                       if (p.status == ProductStatus.rejected && p.rejectReason != null) ...[
                         const SizedBox(height: 8),

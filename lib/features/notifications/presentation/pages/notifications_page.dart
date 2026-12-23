@@ -18,6 +18,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   late List<VendorNotification> _items;
   int _filter = 0;
+  int _order = 0;
+  String _query = '';
 
   @override
   void initState() {
@@ -41,81 +43,49 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final list = _items.where((n) {
+    final q = _query.trim().toLowerCase();
+    var list = _items.where((n) {
       if (_filter == 1) return !n.isRead;
       if (_filter == 2) return n.isRead;
       return true;
-    }).toList();
+    }).where((n) => n.title.toLowerCase().contains(q) || n.message.toLowerCase().contains(q)).toList();
+    if (_order == 1) list = list.reversed.toList();
 
     return TkScaffold(
       title: 'Notifications',
       route: AppRoutes.notifications,
-      isRoot: false,
+      isRoot: true,
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text('Notifications',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-              ),
-              if (_unread > 0)
-                OutlinedButton(
-                  onPressed: _markAll,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  child: const Text('Mark all as read', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                ),
-            ],
+          StatusPillGrid(
+            columns: 3,
+            labels: _filters,
+            icons: const [Icons.notifications_none, Icons.mark_email_unread_outlined, Icons.drafts_outlined],
+            colors: const [Color(0xFF2563EB), Color(0xFFDB2777), Color(0xFF16A34A)],
+            counts: [_items.length, _unread, _items.length - _unread],
+            selected: _filter,
+            onChanged: (i) => setState(() => _filter = i),
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [for (var i = 0; i < _filters.length; i++) _chip(i)],
+          const SizedBox(height: 8),
+          TkSearchBar(
+            hint: 'Search notifications',
+            onChanged: (v) => setState(() => _query = v),
+            filterActive: _order != 0,
+            onFilter: () async {
+              final i = await showTkFilterSheet(context,
+                  title: 'Sort', options: const ['Newest first', 'Oldest first'], selected: _order);
+              if (i != null && mounted) setState(() => _order = i);
+            },
           ),
-          const SizedBox(height: 14),
+          if (_unread > 0)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(onPressed: _markAll, child: const Text('Mark all as read')),
+            ),
+          const SizedBox(height: 8),
           if (list.isEmpty) _empty() else for (final n in list) _tile(n),
         ],
-      ),
-    );
-  }
-
-  Widget _chip(int i) {
-    final on = i == _filter;
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () => setState(() => _filter = i),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: on ? AppColors.primary : Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: on ? AppColors.primary : AppColors.line),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(_filters[i],
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: on ? Colors.white : const Color(0xFF475569))),
-            if (i == 1 && _unread > 0) ...[
-              const SizedBox(width: 6),
-              Container(
-                constraints: const BoxConstraints(minWidth: 16),
-                height: 16,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: on ? Colors.white.withValues(alpha: 0.3) : AppColors.primary, borderRadius: BorderRadius.circular(8)),
-                child: Text('$_unread',
-                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white)),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }
@@ -130,12 +100,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
           const SizedBox(height: 14),
           Text(unreadFilter ? "You're all caught up" : 'No notifications',
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.slate700)),
-          const SizedBox(height: 4),
-          Text(
-            unreadFilter ? 'No unread notifications right now.' : "We'll let you know when something needs your attention.",
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: AppColors.slate500),
-          ),
         ],
       ),
     );

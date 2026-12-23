@@ -17,6 +17,7 @@ class AttributesPage extends StatefulWidget {
 class _AttributesPageState extends State<AttributesPage> {
   late List<ProductAttribute> _items;
   String _search = '';
+  int _sort = 0;
 
   @override
   void initState() {
@@ -32,7 +33,8 @@ class _AttributesPageState extends State<AttributesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final items = _visible;
+    final items = [..._visible];
+    if (_sort == 1) items.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     final searching = _search.trim().isNotEmpty;
     return TkScaffold(
       title: 'Attributes',
@@ -46,26 +48,18 @@ class _AttributesPageState extends State<AttributesPage> {
         label: const Text('Add attribute'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
         children: [
-          const Text(
-            'Size, colour, weight and the like. Products use them to make variants.',
-            style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+          TkSearchBar(
+            hint: 'Search attributes...',
+            onChanged: (v) => setState(() => _search = v),
+            filterActive: _sort != 0,
+            onFilter: () async {
+              final i = await showTkFilterSheet(context, title: 'Sort', options: const ['Default', 'Name A to Z'], selected: _sort);
+              if (i != null && mounted) setState(() => _sort = i);
+            },
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${items.length} ${items.length == 1 ? 'attribute' : 'attributes'}',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          TkSearchField(hint: 'Search attributes...', onChanged: (v) => setState(() => _search = v)),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           if (items.isEmpty)
             TkEmptyState(
               message: searching

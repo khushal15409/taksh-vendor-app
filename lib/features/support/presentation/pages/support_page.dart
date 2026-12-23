@@ -16,14 +16,19 @@ class SupportPage extends StatefulWidget {
 
 class _SupportPageState extends State<SupportPage> {
   int filter = 0;
+  int category = 0;
+  String query = '';
+
+  static final List<String> _categories = ['All categories', ...ticketCategories.values];
 
   @override
   Widget build(BuildContext context) {
-    final List<Ticket> tickets = mockTickets.where((t) {
-      if (filter == 1) return !t.isClosed;
-      if (filter == 2) return t.isClosed;
-      return true;
-    }).toList();
+    final q = query.trim().toLowerCase();
+    final List<Ticket> tickets = mockTickets
+        .where((t) => filter == 0 || (filter == 1 ? !t.isClosed : t.isClosed))
+        .where((t) => category == 0 || t.category == _categories[category])
+        .where((t) => t.subject.toLowerCase().contains(q) || t.number.toLowerCase().contains(q))
+        .toList();
     final counts = <int>[
       mockTickets.length,
       mockTickets.where((t) => !t.isClosed).length,
@@ -42,19 +47,31 @@ class _SupportPageState extends State<SupportPage> {
       ),
       body: Column(
         children: [
-          const SizedBox(height: 12),
           TkTabPills(
             labels: const ['All', 'Open', 'Closed'],
             counts: counts,
+            icons: const [Icons.apps, Icons.mark_email_unread_outlined, Icons.check_circle_outline],
+            iconColors: const [Color(0xFF2563EB), Color(0xFF16A34A), Color(0xFF64748B)],
             selected: filter,
             onChanged: (i) => setState(() => filter = i),
           ),
-          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: TkSearchBar(
+              hint: 'Search tickets',
+              onChanged: (v) => setState(() => query = v),
+              filterActive: category != 0,
+              onFilter: () async {
+                final i = await showTkFilterSheet(context, title: 'Category', options: _categories, selected: category);
+                if (i != null && mounted) setState(() => category = i);
+              },
+            ),
+          ),
           Expanded(
             child: tickets.isEmpty
-                ? const TkEmptyState(message: 'No tickets yet. Tap New ticket to ask for help.', icon: Icons.support_agent)
+                ? const TkEmptyState(message: 'No tickets found', icon: Icons.support_agent)
                 : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
                     itemCount: tickets.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (_, i) {
