@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-/// The app's count cards: big colourful icon on the left, name and number on the right, on a soft
+/// The app's count buttons: colourful icon on the left, name and number on the right, on a soft
 /// tint of the icon's colour. The selected card has a strong border of that colour.
 ///
 /// [selected] = -1 and [onChanged] = null give plain, non-tappable summary cards.
@@ -65,6 +65,34 @@ class StatusPillGrid extends StatelessWidget {
   Widget _card(int i) {
     final on = i == selected || i == alsoSelected;
     final accent = colors != null && i < colors!.length ? colors![i] : _palette[i % _palette.length];
+    // Four in a row, or a long number in three, leaves no room beside the name: the count goes under it.
+    final tight = columns > 3 || (columns == 3 && '${counts[i]}'.length > 3);
+    final label = labels[i];
+    // Longer names with several words break onto two lines instead of shrinking.
+    final space = label.indexOf(' ');
+    final text = !tight && label.length > 10 && space > 0 ? label.replaceFirst(' ', '\n') : label;
+
+    final name = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(text,
+          style: TextStyle(
+              fontSize: tight ? 10.5 : 11.5,
+              height: 1.15,
+              fontWeight: FontWeight.w700,
+              color: on ? Colors.white : AppColors.slate900)),
+    );
+    final number = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text('${counts[i]}',
+          maxLines: 1,
+          style: TextStyle(
+              fontSize: tight ? 13 : 12,
+              height: 1.2,
+              fontWeight: FontWeight.w800,
+              color: on && !tight ? AppColors.primaryDark : (on ? Colors.white : AppColors.slate900))),
+    );
+
     return Semantics(
       selected: on,
       button: onChanged != null,
@@ -72,40 +100,43 @@ class StatusPillGrid extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onChanged == null ? null : () => onChanged!(i),
         child: Container(
-          height: 60,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          height: 42,
+          padding: EdgeInsets.symmetric(horizontal: tight ? 4 : 6),
           decoration: BoxDecoration(
-            color: Color.alphaBlend(accent.withValues(alpha: on ? 0.18 : 0.07), Colors.white),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: accent.withValues(alpha: on ? 1 : 0.20), width: on ? 2 : 1),
-            boxShadow: [BoxShadow(color: accent.withValues(alpha: on ? 0.22 : 0.06), blurRadius: 10, offset: const Offset(0, 4))],
+            gradient: on
+                ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFB63D), AppColors.primary])
+                : null,
+            color: on ? null : Color.alphaBlend(accent.withValues(alpha: 0.07), Colors.white),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: on ? AppColors.primary : accent.withValues(alpha: 0.25)),
+            boxShadow: AppColors.cardShadow,
           ),
           child: Row(
             children: [
-              Icon(icons[i], size: 26, color: accent),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(labels[i],
-                          maxLines: 1,
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-                    ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text('${counts[i]}',
-                          maxLines: 1,
-                          style: const TextStyle(fontSize: 19, height: 1.2, fontWeight: FontWeight.w800, color: AppColors.slate900)),
-                    ),
-                  ],
+              Icon(icons[i], size: tight ? 15 : 17, color: on ? Colors.white : accent),
+              SizedBox(width: tight ? 3 : 5),
+              if (tight)
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [name, number],
+                  ),
+                )
+              else ...[
+                Expanded(child: name),
+                const SizedBox(width: 3),
+                Container(
+                  constraints: const BoxConstraints(minWidth: 21, maxWidth: 92),
+                  height: 21,
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  decoration: BoxDecoration(
+                    color: on ? Colors.white : accent.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Center(widthFactor: 1, child: number),
                 ),
-              ),
+              ],
             ],
           ),
         ),

@@ -60,6 +60,155 @@ class _OrdersViewState extends State<_OrdersView> {
     super.dispose();
   }
 
+  /// Top: four totals (information only). Then the status filters, 4 + 3, as white round buttons.
+  /// Then the Standard / Quick delivery tabs. The three looks differ so no headings are needed.
+  Widget _counts(OrdersListState s, OrdersListCubit cubit, int waiting) {
+    const icons = <IconData>[
+      Icons.apps,
+      Icons.access_time,
+      Icons.check_circle_outline,
+      Icons.inventory_2_outlined,
+      Icons.send_outlined,
+      Icons.task_alt,
+      Icons.cancel_outlined,
+    ];
+    const colors = <Color>[
+      Color(0xFF2563EB),
+      Color(0xFFD97706),
+      Color(0xFF16A34A),
+      Color(0xFF9333EA),
+      Color(0xFF0EA5E9),
+      Color(0xFF0D9488),
+      Color(0xFFDC2626),
+    ];
+    Widget filterRow(int from) => Row(
+          children: [
+            for (var i = from; i < from + 4; i++) ...[
+              if (i > from) const SizedBox(width: 6),
+              Expanded(
+                child: i < kOrderFilters.length
+                    ? _filterButton(
+                        label: kOrderFilters[i].$2,
+                        count: s.counts.of(kOrderFilters[i].$1),
+                        icon: icons[i],
+                        color: colors[i],
+                        on: s.status == kOrderFilters[i].$1,
+                        onTap: () => cubit.setStatus(kOrderFilters[i].$1),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ],
+        );
+    return Column(
+      children: [
+        StatusPillGrid(
+          columns: 4,
+          labels: const ['Shown', 'You get', 'Waiting', 'Delivered'],
+          icons: const [Icons.assignment_outlined, Icons.currency_rupee, Icons.hourglass_empty, Icons.check_circle_outline],
+          colors: const [AppColors.orders, Color(0xFF16A34A), Color(0xFFCA8A04), Color(0xFF0D9488)],
+          counts: [s.total, rupees(s.youGet), waiting, s.counts.of('delivered')],
+        ),
+        const SizedBox(height: 10),
+        filterRow(0),
+        const SizedBox(height: 6),
+        filterRow(4),
+        const SizedBox(height: 8),
+        Container(
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0)))),
+          child: Row(
+            children: [
+              Expanded(
+                child: _deliveryTab('Standard Delivery', s.counts.standard, Icons.local_shipping_outlined, !s.quick,
+                    () => cubit.setQuick(false)),
+              ),
+              Expanded(
+                child: _deliveryTab('Quick Delivery', s.counts.quick, Icons.bolt, s.quick, () => cubit.setQuick(true)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// A tappable status filter: fully round, white with its icon in colour; solid orange when chosen.
+  Widget _filterButton({
+    required String label,
+    required int count,
+    required IconData icon,
+    required Color color,
+    required bool on,
+    required VoidCallback onTap,
+  }) {
+    final text = on ? Colors.white : AppColors.slate900;
+    return Semantics(
+      selected: on,
+      button: true,
+      child: Material(
+        color: on ? AppColors.primary : Colors.white,
+        elevation: on ? 3 : 1.5,
+        shadowColor: const Color(0x550F172A),
+        shape: StadiumBorder(side: BorderSide(color: on ? AppColors.primary : const Color(0xFFCBD5E1))),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            height: 40,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      children: [
+                        Icon(icon, size: 13, color: on ? Colors.white : color),
+                        const SizedBox(width: 3),
+                        Text(label, style: TextStyle(fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w700, color: text)),
+                      ],
+                    ),
+                  ),
+                  Text('$count', style: TextStyle(fontSize: 13, height: 1.15, fontWeight: FontWeight.w800, color: text)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// One of the two delivery tabs: the chosen one is orange with an underline.
+  Widget _deliveryTab(String label, int count, IconData icon, bool on, VoidCallback onTap) {
+    final color = on ? AppColors.primaryDark : AppColors.slate500;
+    return Semantics(
+      selected: on,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: on ? AppColors.primary : Colors.transparent, width: 3)),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              children: [
+                Icon(icon, size: 17, color: color),
+                const SizedBox(width: 5),
+                Text('$label ($count)', style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: color)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<OrdersListCubit>();
@@ -79,56 +228,9 @@ class _OrdersViewState extends State<_OrdersView> {
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: StatusPillGrid(
-                    columns: 2,
-              labels: const ['Orders shown', 'You get', 'Waiting on you', 'Delivered'],
-                    icons: const [Icons.assignment_outlined, Icons.currency_rupee, Icons.hourglass_empty, Icons.check_circle_outline],
-                    colors: const [AppColors.orders, Color(0xFF16A34A), Color(0xFFCA8A04), Color(0xFF0D9488)],
-                    counts: [s.total, rupees(s.youGet), waiting, s.counts.of('delivered')],
-                  ),
+                  child: _counts(s, cubit, waiting),
                 ),
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: StatusPillGrid(
-                    columns: 2,
-                    labels: const ['Standard Delivery', 'Quick Delivery'],
-                    icons: const [Icons.local_shipping_outlined, Icons.bolt],
-                    colors: const [Color(0xFF7C3AED), Color(0xFFF97316)],
-                    counts: [s.counts.standard, s.counts.quick],
-                    selected: s.quick ? 1 : 0,
-                    onChanged: (i) => cubit.setQuick(i == 1),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: StatusPillGrid(
-                    columns: 3,
-                    labels: [for (final f in kOrderFilters) f.$2],
-                    icons: const [
-                      Icons.apps,
-                      Icons.access_time,
-                      Icons.check_circle_outline,
-                      Icons.inventory_2_outlined,
-                      Icons.send_outlined,
-                      Icons.task_alt,
-                      Icons.cancel_outlined,
-                    ],
-                    colors: const [
-                      Color(0xFF2563EB),
-                      Color(0xFFD97706),
-                      Color(0xFF16A34A),
-                      Color(0xFF9333EA),
-                      Color(0xFF0EA5E9),
-                      Color(0xFF0D9488),
-                      Color(0xFFDC2626),
-                    ],
-                    counts: [for (final f in kOrderFilters) s.counts.of(f.$1)],
-                    selected: kOrderFilters.indexWhere((f) => f.$1 == s.status),
-                    onChanged: (i) => cubit.setStatus(kOrderFilters[i].$1),
-                  ),
-                ),
+                const TkListBreak(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                   child: TkSearchBar(

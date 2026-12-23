@@ -58,7 +58,7 @@ class OrderCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFFEDF2F7)),
-        boxShadow: const [BoxShadow(color: Color(0x120F172A), blurRadius: 20, offset: Offset(0, 6))],
+        boxShadow: AppColors.cardShadow,
       ),
       child: Material(
         color: Colors.transparent,
@@ -101,6 +101,9 @@ class OrderCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
+                PriceColumns(selling: inr(order.selling), charge: inr(order.charge), customerPays: inr(customer)),
+                const SizedBox(height: 10),
+                // You get | delivery type | actions, on one line.
                 Row(
                   children: [
                     Expanded(
@@ -108,17 +111,19 @@ class OrderCard extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text('You get ${inr(order.amount)}',
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    _pill('${order.deliveryLabel} delivery', null, const Color(0xFF1E293B), null, const Color(0xFF475569)),
+                    _divider(),
+                    Text(order.deliveryLabel,
+                        style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: order.isQuick ? const Color(0xFFC2410C) : const Color(0xFF5B21B6))),
+                    _divider(),
+                    ..._actions(MediaQuery.sizeOf(context).width < 370),
                   ],
                 ),
-                const SizedBox(height: 8),
-                PriceColumns(selling: inr(order.selling), charge: inr(order.charge), customerPays: inr(customer)),
-                const SizedBox(height: 10),
-                Row(children: _actions()),
               ],
             ),
           ),
@@ -127,42 +132,59 @@ class OrderCard extends StatelessWidget {
     );
   }
 
-  List<Widget> _actions() {
+  Widget _divider() => Container(width: 1, height: 22, margin: const EdgeInsets.symmetric(horizontal: 8), color: const Color(0xFFE2E8F0));
+
+  List<Widget> _actions(bool narrow) {
+    const gap = SizedBox(width: 8);
     switch (order.status) {
       case OrderStatus.received:
         return [
-          Expanded(child: _pill('Accept', onAccept, AppColors.successDeep, null, AppColors.successDeep, wide: true)),
-          const SizedBox(width: 12),
-          Expanded(child: _pill('Reject', onReject, AppColors.danger, null, AppColors.danger, wide: true)),
+          _action(Icons.check, 'Accept', onAccept, AppColors.successDeep),
+          gap,
+          _action(Icons.close, 'Reject', onReject, AppColors.danger),
         ];
       case OrderStatus.accepted:
-        return [Expanded(child: _pill('Ready to Ship', onReady, Colors.white, AppColors.primary, AppColors.primary, wide: true))];
+        // Shorter name on small phones, so the amount beside it stays readable.
+        return [_pill(narrow ? 'Ready' : 'Ready to Ship', onReady, Colors.white, AppColors.primary, AppColors.primary)];
       default:
         return [
-          Expanded(child: _pill('Get help', onGetHelp, AppColors.slate700, null, AppColors.line, wide: true)),
+          _action(Icons.help_outline, 'Get help', onGetHelp, AppColors.slate700),
           if (!order.isQuick) ...[
-            const SizedBox(width: 12),
-            Expanded(child: _pill('Print label', onPrintLabel, AppColors.primaryDark, null, AppColors.primary, wide: true)),
+            gap,
+            _action(Icons.print_outlined, 'Print label', onPrintLabel, AppColors.primaryDark),
           ],
         ];
     }
   }
 
-  /// Small rounded pill: outlined by default, filled when [fill] is given. A null [onTap] is a plain label.
-  Widget _pill(String label, VoidCallback? onTap, Color textColor, Color? fill, Color border, {bool wide = false}) {
+  /// Round icon button; the name shows on long press and to screen readers.
+  Widget _action(IconData icon, String label, VoidCallback onTap, Color color) {
+    return Tooltip(
+      message: label,
+      child: Material(
+        color: color.withValues(alpha: 0.10),
+        shape: CircleBorder(side: BorderSide(color: color.withValues(alpha: 0.55))),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(width: 36, height: 36, child: Icon(icon, size: 19, color: color)),
+        ),
+      ),
+    );
+  }
+
+  /// Small filled pill button.
+  Widget _pill(String label, VoidCallback onTap, Color textColor, Color fill, Color border) {
     final shape = StadiumBorder(side: BorderSide(color: border, width: 1.2));
     return Material(
-      color: fill ?? Colors.white,
+      color: fill,
       shape: shape,
       child: InkWell(
         customBorder: shape,
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 14, vertical: wide ? 11 : 5),
-          child: Center(
-            widthFactor: wide ? null : 1,
-            child: Text(label, style: TextStyle(fontSize: wide ? 14 : 12, fontWeight: FontWeight.w700, color: textColor)),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: textColor)),
         ),
       ),
     );

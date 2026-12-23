@@ -122,7 +122,7 @@ class TkScaffold extends StatelessWidget {
   }
 }
 
-/// Header: white, logo on the left, a thin divider, then the Standard / 30 min switches on the right.
+/// Header: soft orange, logo on the left, a thin divider, then the Standard / 30 min switches on the right.
 class _TopBar extends StatelessWidget {
   const _TopBar();
 
@@ -131,9 +131,13 @@ class _TopBar extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: AppColors.borderHeader)),
-        boxShadow: [BoxShadow(color: Color(0x0F0F172A), blurRadius: 12, offset: Offset(0, 4))],
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFF3DC), Color(0xFFFFDFA3)],
+        ),
+        border: Border(bottom: BorderSide(color: AppColors.primary, width: 2)),
+        boxShadow: [BoxShadow(color: Color(0x1F0F172A), blurRadius: 10, offset: Offset(0, 3))],
       ),
       child: SafeArea(
         bottom: false,
@@ -148,7 +152,7 @@ class _TopBar extends StatelessWidget {
               const Expanded(
                 child: Align(
                   alignment: Alignment.centerRight,
-                  child: SizedBox(width: 214, child: CatalogueSwitchesBar(compact: true)),
+                  child: SizedBox(width: 140, child: CatalogueSwitchesBar(compact: true)),
                 ),
               ),
             ],
@@ -211,39 +215,51 @@ class CatalogueSwitchesBar extends StatelessWidget {
     if (ok == true) target.value = turnOn;
   }
 
+  /// No box behind it: a sliding switch whose knob carries the delivery icon, with the name under it.
   Widget _pill(String label, bool on, ValueChanged<bool> onChanged) {
     final color = on ? AppColors.successDeep : AppColors.danger;
-    final c = compact;
-    return InkWell(
-      borderRadius: BorderRadius.circular(22),
-      onTap: () => onChanged(!on),
-      child: Container(
-        height: 40,
-        padding: EdgeInsets.symmetric(horizontal: c ? 6 : 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: AppColors.line),
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
+    final icon = label == '30 min' ? Icons.bolt : Icons.local_shipping_rounded;
+    return Semantics(
+      toggled: on,
+      label: label,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => onChanged(!on),
+        child: SizedBox(
+          height: 40,
+          child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
-                width: 32,
-                height: 19,
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                width: 48,
+                height: 24,
                 padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
                 alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: on ? const [Color(0xFF34C77B), Color(0xFF0F8A45)] : const [Color(0xFFF87171), Color(0xFFD92D2D)],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 6, offset: const Offset(0, 2))],
+                ),
                 child: Container(
-                  width: 15,
-                  height: 15,
-                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                  width: 20,
+                  height: 20,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 3, offset: Offset(0, 1))],
+                  ),
+                  child: Icon(icon, size: 13, color: color),
                 ),
               ),
-              SizedBox(width: c ? 6 : 8),
-              Text(label, style: TextStyle(fontSize: c ? 12.5 : 13, fontWeight: FontWeight.w700, color: color)),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label,
+                    style: const TextStyle(fontSize: 11, height: 1.1, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+              ),
             ],
           ),
         ),

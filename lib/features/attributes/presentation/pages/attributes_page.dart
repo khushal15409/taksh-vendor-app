@@ -50,6 +50,7 @@ class _AttributesPageState extends State<AttributesPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
         children: [
+          const TkListBreak(),
           TkSearchBar(
             hint: 'Search attributes...',
             onChanged: (v) => setState(() => _search = v),
@@ -59,7 +60,6 @@ class _AttributesPageState extends State<AttributesPage> {
               if (i != null && mounted) setState(() => _sort = i);
             },
           ),
-          const SizedBox(height: 8),
           if (items.isEmpty)
             TkEmptyState(
               message: searching

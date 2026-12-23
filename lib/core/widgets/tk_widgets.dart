@@ -26,9 +26,7 @@ class TkCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFEDF2F7)),
-        boxShadow: const [
-          BoxShadow(color: Color(0x0F0F172A), blurRadius: 24, offset: Offset(0, 8)),
-        ],
+        boxShadow: AppColors.cardShadow,
       ),
       child: child,
     );

@@ -36,7 +36,7 @@ class TkSearchBar extends StatelessWidget {
       children: [
         Expanded(
           child: SizedBox(
-            height: 46,
+            height: 42,
             child: TextField(
               controller: controller,
               onChanged: onChanged,
@@ -49,7 +49,7 @@ class TkSearchBar extends StatelessWidget {
                 hintText: hint,
                 hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
                 prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate500),
-                contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                contentPadding: const EdgeInsets.symmetric(vertical: 11),
                 enabledBorder: b(AppColors.line),
                 border: b(AppColors.line),
                 focusedBorder: b(AppColors.primary),
@@ -94,8 +94,8 @@ class TkSearchBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Container(
-          width: 46,
-          height: 46,
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
             color: fill,
             borderRadius: BorderRadius.circular(14),

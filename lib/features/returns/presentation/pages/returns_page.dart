@@ -52,6 +52,7 @@ class _ReturnsPageState extends State<ReturnsPage> {
               },
             ),
           ),
+          const TkListBreak(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: TkSearchBar(

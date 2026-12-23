@@ -18,7 +18,13 @@ class AppColors {
   static const Color slate500 = Color(0xFF64748B);
 
   // Surfaces and borders
-  static const Color background = Color(0xFFF4F6FB); // web panel page background
+  static const Color background = Colors.white; // page background
+
+  /// The one shadow every card uses, so cards stand out on the white page.
+  static const List<BoxShadow> cardShadow = [
+    BoxShadow(color: Color(0x1F0F172A), blurRadius: 16, offset: Offset(0, 4)),
+    BoxShadow(color: Color(0x0F0F172A), blurRadius: 3),
+  ];
   static const Color slateBg = Color(0xFFF8FAFC);
   static const Color surface = Colors.white;
   static const Color border = Color(0xFFD1D1D1);

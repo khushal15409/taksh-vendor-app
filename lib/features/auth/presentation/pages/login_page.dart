@@ -150,7 +150,7 @@ class _LoginPageState extends State<LoginPage> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(18),
-                      boxShadow: const [BoxShadow(color: Color(0x140F172A), blurRadius: 24, offset: Offset(0, 8))],
+                      boxShadow: AppColors.cardShadow,
                     ),
                     child: _otpStep ? _buildOtpStep() : _buildContactStep(),
                   ),

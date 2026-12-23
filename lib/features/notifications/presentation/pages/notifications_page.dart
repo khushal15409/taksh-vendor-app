@@ -14,7 +14,6 @@ class NotificationsPage extends StatefulWidget {
 }
 
 class _NotificationsPageState extends State<NotificationsPage> {
-  static const List<String> _filters = <String>['All Notifications', 'Unread', 'Read'];
 
   late List<VendorNotification> _items;
   int _filter = 0;
@@ -60,7 +59,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         children: [
           StatusPillGrid(
             columns: 3,
-            labels: _filters,
+            labels: const ['All', 'Unread', 'Read'],
             icons: const [Icons.notifications_none, Icons.mark_email_unread_outlined, Icons.drafts_outlined],
             colors: const [Color(0xFF2563EB), Color(0xFFDB2777), Color(0xFF16A34A)],
             counts: [_items.length, _unread, _items.length - _unread],
@@ -68,6 +67,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
             onChanged: (i) => setState(() => _filter = i),
           ),
           const SizedBox(height: 8),
+          const TkListBreak(),
           TkSearchBar(
             hint: 'Search notifications',
             onChanged: (v) => setState(() => _query = v),
@@ -83,7 +83,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
               alignment: Alignment.centerRight,
               child: TextButton(onPressed: _markAll, child: const Text('Mark all as read')),
             ),
-          const SizedBox(height: 8),
           if (list.isEmpty) _empty() else for (final n in list) _tile(n),
         ],
       ),
@@ -114,7 +113,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: unread ? const Color(0x4DF49A00) : const Color(0xFFEDF2F7)),
-        boxShadow: const [BoxShadow(color: Color(0x0F0F172A), blurRadius: 24, offset: Offset(0, 8))],
+        boxShadow: AppColors.cardShadow,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

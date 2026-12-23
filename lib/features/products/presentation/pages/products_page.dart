@@ -75,7 +75,7 @@ class _ProductsPageState extends State<ProductsPage> {
           // Sticky part: status tabs, search and the filter row stay while the products scroll.
           Container(
             color: AppColors.background,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               children: [
                 StatusPillGrid(
@@ -118,7 +118,7 @@ class _ProductsPageState extends State<ProductsPage> {
                     }
                   }),
                 ),
-                const SizedBox(height: 8),
+                const TkListBreak(),
                 TkSearchBar(
                   hint: 'Search name or SKU',
                   onChanged: (v) => setState(() => _search = v),
@@ -127,6 +127,7 @@ class _ProductsPageState extends State<ProductsPage> {
                   gridView: _grid,
                   onToggleView: () => setState(() => _grid = !_grid),
                 ),
+                const SizedBox(height: 8),
               ],
             ),
           ),
@@ -256,7 +257,7 @@ class _ProductsPageState extends State<ProductsPage> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: const Color(0xFFEDF2F7)),
-          boxShadow: const [BoxShadow(color: Color(0x120F172A), blurRadius: 20, offset: Offset(0, 6))],
+          boxShadow: AppColors.cardShadow,
         ),
         clipBehavior: Clip.antiAlias,
         child: Material(
@@ -311,9 +312,6 @@ class _ProductsPageState extends State<ProductsPage> {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      Text('You get ${rupee(split.youGet)}',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
-                      const SizedBox(height: 8),
                       PriceColumns(
                         selling: rupee(p.minSelling),
                         charge: rupee(PriceBreakupData.takshCharge),
@@ -335,41 +333,59 @@ class _ProductsPageState extends State<ProductsPage> {
                         ),
                       ],
                       const SizedBox(height: 10),
-                      // MRP, stock and the three buttons, all in one row.
+                      // MRP and stock | You get | the three buttons, all in one row.
                       Row(
                         children: [
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text.rich(TextSpan(
-                                  style: const TextStyle(fontSize: 12.5, color: AppColors.slate500),
-                                  children: [
-                                    const TextSpan(text: 'MRP: '),
-                                    TextSpan(
-                                        text: rupee(p.minMrp),
-                                        style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.slate900)),
-                                  ],
-                                )),
-                                const SizedBox(height: 3),
-                                Text.rich(TextSpan(
-                                  style: const TextStyle(fontSize: 12.5, color: AppColors.slate500),
-                                  children: [
-                                    const TextSpan(text: 'Stock: '),
-                                    TextSpan(
-                                        text: p.totalStock > 0 ? '${p.totalStock} units' : 'Out of stock',
-                                        style: TextStyle(fontWeight: FontWeight.w800, color: dot)),
-                                  ],
-                                )),
-                              ],
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text.rich(TextSpan(
+                                    style: const TextStyle(fontSize: 12, color: AppColors.slate500),
+                                    children: [
+                                      const TextSpan(text: 'MRP: '),
+                                      TextSpan(
+                                          text: rupee(p.minMrp),
+                                          style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                                    ],
+                                  )),
+                                  const SizedBox(height: 3),
+                                  Text.rich(TextSpan(
+                                    style: const TextStyle(fontSize: 12, color: AppColors.slate500),
+                                    children: [
+                                      const TextSpan(text: 'Stock: '),
+                                      TextSpan(
+                                          text: p.totalStock > 0 ? '${p.totalStock} units' : 'Out of stock',
+                                          style: TextStyle(fontWeight: FontWeight.w800, color: dot)),
+                                    ],
+                                  )),
+                                ],
+                              ),
                             ),
                           ),
+                          _rowDivider(),
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Column(
+                                children: [
+                                  const Text('You get', style: TextStyle(fontSize: 11, color: AppColors.slate500)),
+                                  Text(rupee(split.youGet),
+                                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
+                                ],
+                              ),
+                            ),
+                          ),
+                          _rowDivider(),
                           _roundBtn(Icons.visibility_outlined, AppColors.slate700, AppColors.line,
                               () => context.push(AppRoutes.productDetailOf(p.id))),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           _roundBtn(Icons.edit_outlined, AppColors.slate700, AppColors.line,
                               () => context.push(AppRoutes.productEditOf(p.id))),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           _roundBtn(Icons.delete_outline, const Color(0xFFDC2626), const Color(0xFFFCA5A5),
                               () => _confirmDelete(p)),
                         ],
@@ -385,13 +401,15 @@ class _ProductsPageState extends State<ProductsPage> {
     );
   }
 
+  Widget _rowDivider() => Container(width: 1, height: 30, margin: const EdgeInsets.symmetric(horizontal: 8), color: const Color(0xFFE2E8F0));
+
   Widget _roundBtn(IconData icon, Color color, Color border, VoidCallback onTap) {
     return InkWell(
       customBorder: const CircleBorder(),
       onTap: onTap,
       child: Container(
-        width: 36,
-        height: 36,
+        width: 32,
+        height: 32,
         decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: border)),
         child: Icon(icon, size: 18, color: color),
       ),
@@ -410,17 +428,8 @@ class _ProductsPageState extends State<ProductsPage> {
               on ? 'On sale' : 'Hidden',
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: on ? AppColors.successDeep : AppColors.slate500),
             ),
-            const SizedBox(width: 4),
-            SizedBox(
-              height: 24,
-              child: FittedBox(
-                child: Switch(
-                  value: on,
-                  activeColor: AppColors.success,
-                  onChanged: (v) => setState(() => _onSale[p.id] = v),
-                ),
-              ),
-            ),
+            const SizedBox(width: 6),
+            TkToggle(value: on, onChanged: (v) => setState(() => _onSale[p.id] = v)),
           ],
         );
       case ProductStatus.rejected:

@@ -80,8 +80,13 @@ class _WalletPageState extends State<WalletPage> {
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-            child: _BalanceCard(onWithdraw: _openWithdraw),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _BalanceCard(
+              onWithdraw: _openWithdraw,
+              onReceipt: () => _snack('Receipt downloaded (demo)'),
+              onPdf: () => _snack('Tax summary PDF (demo)'),
+              onExcel: () => _snack('Tax summary Excel (demo)'),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -93,7 +98,7 @@ class _WalletPageState extends State<WalletPage> {
               counts: [_money(s.pending), _money(s.withdrawn), _money(s.waiting), _money(s.lifetime)],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           TkTabPills(
             labels: const ['Pending', 'Paid', 'Withdrawals'],
             counts: [for (var t = 0; t < 3; t++) mockWalletEntries.where((e) => e.tab == t).length],
@@ -105,8 +110,9 @@ class _WalletPageState extends State<WalletPage> {
               range = 4;
             }),
           ),
+          const TkListBreak(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: TkSearchBar(
               hint: 'Search entries',
               onChanged: (v) => setState(() => query = v),
@@ -117,37 +123,6 @@ class _WalletPageState extends State<WalletPage> {
               },
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _snack('Receipt downloaded (demo)'),
-                    icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                    label: const Text('Receipt'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _snack('Tax summary PDF (demo)'),
-                    icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                    label: const Text('Tax PDF'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _snack('Tax summary Excel (demo)'),
-                    icon: const Icon(Icons.table_chart_outlined, size: 18),
-                    label: const Text('Excel'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
           if (entries.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 24),
@@ -156,7 +131,7 @@ class _WalletPageState extends State<WalletPage> {
           else
             for (final e in entries)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: _EntryCard(entry: e),
               ),
         ],
@@ -165,62 +140,121 @@ class _WalletPageState extends State<WalletPage> {
   }
 }
 
+/// Orange balance card: amount, Withdraw, and the three downloads.
 class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.onWithdraw});
+  const _BalanceCard({required this.onWithdraw, required this.onReceipt, required this.onPdf, required this.onExcel});
   final VoidCallback onWithdraw;
+  final VoidCallback onReceipt;
+  final VoidCallback onPdf;
+  final VoidCallback onExcel;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.slate900,
-        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFAE2B), Color(0xFFE97C00)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: AppColors.cardShadow,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Container(width: 8, height: 8, decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle)),
-              const SizedBox(width: 8),
-              const Text(
-                'WALLET BALANCE',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1.4, color: Colors.white70),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _money(mockWalletSummary.balance),
-            style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700, color: Colors.white),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Free to withdraw \u00B7 ${_money(mockWalletSummary.waiting)} kept aside for 1 waiting request',
-            style: const TextStyle(fontSize: 13, color: Colors.white60),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            height: 46,
-            child: ElevatedButton.icon(
-              onPressed: onWithdraw,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.slate900,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              icon: const Icon(Icons.north_east, size: 18),
-              label: const Text('Withdraw', style: TextStyle(fontWeight: FontWeight.w700)),
+          Positioned(right: -30, top: -40, child: _circle(130)),
+          Positioned(right: 50, top: 40, child: _circle(60)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.account_balance_wallet_rounded, size: 17, color: Colors.white),
+                    SizedBox(width: 6),
+                    Text('Wallet balance', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(_money(mockWalletSummary.balance),
+                            style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white)),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    ElevatedButton.icon(
+                      onPressed: onWithdraw,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFFB45F00),
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        shape: const StadiumBorder(),
+                      ),
+                      icon: const Icon(Icons.north_east, size: 17),
+                      label: const Text('Withdraw', style: TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                  ],
+                ),
+                Text('${_money(mockWalletSummary.waiting)} on hold for 1 waiting request',
+                    style: const TextStyle(fontSize: 12, color: Colors.white)),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(child: _download(Icons.receipt_long_outlined, 'Receipt', onReceipt)),
+                    const SizedBox(width: 8),
+                    Expanded(child: _download(Icons.picture_as_pdf_outlined, 'Tax PDF', onPdf)),
+                    const SizedBox(width: 8),
+                    Expanded(child: _download(Icons.table_chart_outlined, 'Excel', onExcel)),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _circle(double size) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.12)),
+      );
+
+  Widget _download(IconData icon, String label, VoidCallback onTap) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.20),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: SizedBox(
+          height: 36,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              children: [
+                Icon(icon, size: 16, color: Colors.white),
+                const SizedBox(width: 5),
+                Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
+/// One entry: coloured arrow, what it is, and the amount with its status.
 class _EntryCard extends StatelessWidget {
   const _EntryCard({required this.entry});
   final WalletEntry entry;
@@ -228,31 +262,40 @@ class _EntryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final credit = entry.tab != 2;
+    final color = _statusColor(entry.status);
     return TkCard(
+      padding: const EdgeInsets.all(12),
       child: Row(
         children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
+            child: Icon(credit ? Icons.south_west : Icons.north_east, size: 19, color: color),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(entry.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.text)),
+                Text(entry.title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.text)),
                 const SizedBox(height: 2),
-                Text(entry.subtitle, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
-                const SizedBox(height: 6),
+                Text(entry.subtitle, style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
+                const SizedBox(height: 3),
                 Text(entry.date, style: const TextStyle(fontSize: 11, color: AppColors.slate500)),
               ],
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
                 '${credit ? '+' : '-'}${_money(entry.amount)}',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: credit ? AppColors.success : AppColors.slate900),
+                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: credit ? AppColors.successDeep : AppColors.slate900),
               ),
               const SizedBox(height: 6),
-              TkBadge(entry.status, color: _statusColor(entry.status)),
+              TkBadge(entry.status, color: color),
             ],
           ),
         ],

@@ -154,7 +154,7 @@ class _DashboardPageState extends State<DashboardPage> {
           // Sticky part: status tabs + search stay put while the orders scroll.
           Container(
             color: AppColors.background,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               children: [
                 StatusPillGrid(
@@ -180,7 +180,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   selected: _tabs.indexOf(st.tab),
                   onChanged: (i) => _cubit.selectTab(_tabs[i]),
                 ),
-                const SizedBox(height: 8),
+                const TkListBreak(),
                 TkSearchBar(
                   controller: _search,
                   hint: 'Search by order number',
@@ -191,6 +191,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     if (i != null && mounted) setState(() => _kind = i);
                   },
                 ),
+                const SizedBox(height: 8),
               ],
             ),
           ),

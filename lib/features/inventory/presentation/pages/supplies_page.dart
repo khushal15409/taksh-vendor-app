@@ -174,16 +174,17 @@ class _SuppliesPageState extends State<SuppliesPage> {
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: TkButton('New request', icon: Icons.add, onPressed: _openForm),
+      ),
+      const TkListBreak(),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: TkSearchBar(
           hint: 'Search by request number',
           onChanged: (v) => setState(() => query = v),
           filterActive: from != null || to != null,
           onFilter: _openDateFilter,
         ),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-        child: TkButton('New request', icon: Icons.add, onPressed: _openForm),
       ),
       const SizedBox(height: 8),
       if (list.isEmpty)

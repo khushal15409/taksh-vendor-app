@@ -55,6 +55,7 @@ class _SupportPageState extends State<SupportPage> {
             selected: filter,
             onChanged: (i) => setState(() => filter = i),
           ),
+          const TkListBreak(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: TkSearchBar(
