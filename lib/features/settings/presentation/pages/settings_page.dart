@@ -27,7 +27,7 @@ class _SettingsPageState extends State<SettingsPage> {
       isRoot: true,
       body: Column(
         children: [
-          const SizedBox(height: 4),
+          const SizedBox(height: 12),
           TkTabPills(
             labels: const ['Supplier Details', 'GST Details', 'PAN Details'],
             selected: tab,

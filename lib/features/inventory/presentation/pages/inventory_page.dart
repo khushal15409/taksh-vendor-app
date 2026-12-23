@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
-import '../../../dashboard/presentation/widgets/order_status_grid.dart';
 import '../../../orders/presentation/widgets/price_split.dart';
 import '../../data/mock/inventory_mock.dart';
 import '../../domain/entities/inventory_item.dart';
@@ -37,52 +36,82 @@ class _InventoryPageState extends State<InventoryPage> {
       route: AppRoutes.inventory,
       isRoot: true,
       showCatalogueSwitches: true,
-      body: Column(
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
-          // Sticky part: the four stock buttons (they filter the list) and the search.
-          Container(
-            color: AppColors.background,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: Column(
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 12),
+            child: Text('Manage product stock and availability',
+                style: TextStyle(fontSize: 13, color: AppColors.slate500)),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.9,
               children: [
-                StatusPillGrid(
-                  labels: _filters.map((f) => f == 'All' ? 'Total Variants' : f).toList(),
-                  icons: const [
-                    Icons.layers_outlined,
-                    Icons.check_circle_outline,
-                    Icons.warning_amber_rounded,
-                    Icons.remove_circle_outline,
-                  ],
-                  counts: [mockInventory.length, _countOf('In Stock'), _countOf('Low Stock'), _countOf('Out Of Stock')],
-                  selected: _filters.indexOf(filter),
-                  onChanged: (i) => setState(() => filter = _filters[i]),
-                ),
-                const SizedBox(height: 10),
-                TkSearchField(
-                  hint: 'Search by product name or SKU',
-                  onChanged: (v) => setState(() => query = v),
-                ),
+                TkStatTile(label: 'Total Variants', value: '${mockInventory.length}', color: AppColors.inventory),
+                TkStatTile(label: 'In Stock', value: '${_countOf('In Stock')}', color: const Color(0xFF16A34A)),
+                TkStatTile(label: 'Low Stock', value: '${_countOf('Low Stock')}', color: const Color(0xFFCA8A04)),
+                TkStatTile(label: 'Out Of Stock', value: '${_countOf('Out Of Stock')}', color: const Color(0xFFDC2626)),
               ],
             ),
           ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.only(top: 2, bottom: 24),
-              children: [
-                if (rows.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 24),
-                    child: TkEmptyState(message: 'No items match this filter\nTry another filter or view All'),
-                  )
-                else
-                  for (final item in rows)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                      child: _InventoryCard(item: item),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            child: TkSearchField(
+              hint: 'Search by product name or SKU',
+              onChanged: (v) => setState(() => query = v),
+            ),
+          ),
+          SizedBox(
+            height: 40,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: _filters.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, i) {
+                final on = _filters[i] == filter;
+                return GestureDetector(
+                  onTap: () => setState(() => filter = _filters[i]),
+                  child: Container(
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: on ? AppColors.primarySoft : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: on ? AppColors.primary : const Color(0xFFE2E8F0)),
                     ),
-              ],
+                    child: Text(
+                      _filters[i],
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: on ? AppColors.primary : AppColors.slate500,
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
+          const SizedBox(height: 8),
+          if (rows.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 24),
+              child: TkEmptyState(message: 'No items match this filter\nTry another filter or view All'),
+            )
+          else
+            for (final item in rows)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+                child: _InventoryCard(item: item),
+              ),
         ],
       ),
     );

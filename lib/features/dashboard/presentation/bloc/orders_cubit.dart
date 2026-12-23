@@ -19,9 +19,6 @@ class OrdersState extends Equatable {
     this.page = 1,
     this.lastPage = 1,
     this.query = '',
-    this.delivery = 'all',
-    this.date = '',
-    this.sort = '',
     this.error,
   });
 
@@ -33,12 +30,6 @@ class OrdersState extends Equatable {
   final int page;
   final int lastPage;
   final String query;
-
-  /// Filter sheet choices: delivery all|standard|quick, date ''|today|yesterday|7d|month, sort ''|oldest|amount_high|amount_low.
-  final String delivery;
-  final String date;
-  final String sort;
-  bool get filtered => delivery != 'all' || date.isNotEmpty || sort.isNotEmpty;
 
   /// Why the list could not load (shown with a Retry button); null when fine.
   final String? error;
@@ -55,9 +46,6 @@ class OrdersState extends Equatable {
     int? page,
     int? lastPage,
     String? query,
-    String? delivery,
-    String? date,
-    String? sort,
     String? error,
     bool clearError = false,
   }) =>
@@ -70,14 +58,11 @@ class OrdersState extends Equatable {
         page: page ?? this.page,
         lastPage: lastPage ?? this.lastPage,
         query: query ?? this.query,
-        delivery: delivery ?? this.delivery,
-        date: date ?? this.date,
-        sort: sort ?? this.sort,
         error: clearError ? null : (error ?? this.error),
       );
 
   @override
-  List<Object?> get props => [tab, orders, counts, loading, loadingMore, page, lastPage, query, delivery, date, sort, error];
+  List<Object?> get props => [tab, orders, counts, loading, loadingMore, page, lastPage, query, error];
 }
 
 /// The dashboard's order management: tab counts, the list of one tab (searchable, paged), and the
@@ -103,12 +88,6 @@ class OrdersCubit extends Cubit<OrdersState> {
     _loadPage(1);
   }
 
-  /// Applies the filter sheet (the server filters, so counts and paging stay right).
-  void applyFilters({required String delivery, required String date, required String sort}) {
-    emit(state.copyWith(delivery: delivery, date: date, sort: sort, orders: const [], loading: true, page: 1, lastPage: 1, clearError: true));
-    Future.wait([_loadCounts(), _loadPage(1)]);
-  }
-
   void search(String query) {
     _debounce?.cancel();
     emit(state.copyWith(query: query));
@@ -125,20 +104,13 @@ class OrdersCubit extends Cubit<OrdersState> {
   }
 
   Future<void> _loadCounts() async {
-    final r = await _repo.counts(delivery: state.delivery);
+    final r = await _repo.counts();
     r.fold((_) {}, (c) => emit(state.copyWith(counts: c)));
   }
 
   Future<void> _loadPage(int page) async {
     final mine = ++_token;
-    final r = await _repo.list(
-      status: state.tab,
-      search: state.query,
-      page: page,
-      delivery: state.delivery,
-      date: state.date,
-      sort: state.sort,
-    );
+    final r = await _repo.list(status: state.tab, search: state.query, page: page);
     if (mine != _token || isClosed) return;
     r.fold(
       (f) => emit(state.copyWith(loading: false, loadingMore: false, error: f.message)),

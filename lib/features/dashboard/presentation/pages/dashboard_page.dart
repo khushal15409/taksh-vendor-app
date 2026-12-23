@@ -155,8 +155,7 @@ class _DashboardPageState extends State<DashboardPage> {
             child: Column(
               children: [
                 StatusPillGrid(
-                  rowSizes: const [4, 2],
-                  labels: const ['Received', 'Accepted', 'Ready to Ship', 'On the Way', 'Delivered', 'Cancelled'],
+                  labels: const ['Orders Received', 'Accepted', 'Ready to Ship', 'On the Way', 'Delivered', 'Cancelled'],
                   icons: const [
                     Icons.access_time,
                     Icons.check_circle_outline,
@@ -273,28 +272,28 @@ class _DashboardPageState extends State<DashboardPage> {
           borderSide: BorderSide(color: c),
         );
     return TextField(
-      controller: _search,
-      onChanged: _cubit.search,
-      decoration: InputDecoration(
-        filled: true,
-        fillColor: Colors.white,
-        hintText: 'Search by order number',
-        hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
-        prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate500),
-        contentPadding: const EdgeInsets.symmetric(vertical: 13),
-        enabledBorder: b(AppColors.line),
-        border: b(AppColors.line),
-        focusedBorder: b(AppColors.primary),
-        suffixIcon: st.query.isEmpty
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.close, size: 18),
-                onPressed: () {
-                  _search.clear();
-                  _cubit.search('');
-                },
-              ),
-      ),
-    );
+  controller: _search,
+  onChanged: _cubit.search,
+  decoration: InputDecoration(
+    filled: true,
+    fillColor: Colors.white,
+    hintText: 'Search by order number',
+    hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
+    prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate500),
+    contentPadding: const EdgeInsets.symmetric(vertical: 13),
+    enabledBorder: b(AppColors.line),
+    border: b(AppColors.line),
+    focusedBorder: b(AppColors.primary),
+    suffixIcon: st.query.isEmpty
+        ? null
+        : IconButton(
+            icon: const Icon(Icons.close, size: 18),
+            onPressed: () {
+              _search.clear();
+              _cubit.search('');
+            },
+          ),
+  ),
+);
   }
 }

@@ -114,15 +114,43 @@ class _SuppliesPageState extends State<SuppliesPage> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          const SizedBox(height: 14),
-          TkTabPills(
-            labels: const ['My requests', 'What I hold'],
-            selected: stockTab ? 1 : 0,
-            onChanged: (i) => setState(() => stockTab = i == 1),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 12),
+            child: Text(
+              'Ask Taksh for the things you pack and ship with - bags, seals, slips. Admin sends your request to a '
+              'center that has them, and once they reach you, mark them received so your own stock is right.',
+              style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.slate500),
+            ),
           ),
-          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                _mainTab('My requests', !stockTab, () => setState(() => stockTab = false)),
+                const SizedBox(width: 8),
+                _mainTab('What I hold', stockTab, () => setState(() => stockTab = true)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
           if (!stockTab) ..._requestsView(list) else _stockView(),
         ],
+      ),
+    );
+  }
+
+  Widget _mainTab(String label, bool on, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        decoration: BoxDecoration(
+          color: on ? AppColors.slate900 : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: on ? AppColors.slate900 : const Color(0xFFEDF2F7)),
+        ),
+        child: Text(label,
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: on ? Colors.white : AppColors.slate500)),
       ),
     );
   }

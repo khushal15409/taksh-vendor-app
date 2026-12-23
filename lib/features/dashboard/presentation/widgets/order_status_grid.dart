@@ -176,11 +176,7 @@ class StatusPillGrid extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.columns = 2,
-    this.rowSizes,
   });
-
-  /// Optional buttons per row (e.g. [4, 3]); every row then fills the full width.
-  final List<int>? rowSizes;
 
   /// Buttons per row (2 on the dashboard; 3 on the products screen, where they get a tighter look).
   final int columns;
@@ -192,39 +188,31 @@ class StatusPillGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sizes = rowSizes ?? [for (var i = 0; i < labels.length; i += columns) columns];
-    final gap = _compact ? 8.0 : 10.0;
-    var start = 0;
-    final rows = <Widget>[];
-    for (final n in sizes) {
-      final end = (start + n).clamp(0, labels.length);
-      if (start >= end) break;
-      if (rows.isNotEmpty) rows.add(const SizedBox(height: 10));
-      // Default rows keep the column width, so a short last row leaves a gap (as before).
-      final pad = rowSizes == null ? n - (end - start) : 0;
-      rows.add(Row(
-        children: [
-          for (var i = start; i < end; i++) ...[
-            if (i > start) SizedBox(width: gap),
-            Expanded(child: _pill(i)),
-          ],
-          for (var k = 0; k < pad; k++) ...[SizedBox(width: gap), const Expanded(child: SizedBox.shrink())],
+    final rows = (labels.length / columns).ceil();
+    return Column(
+      children: [
+        for (var r = 0; r < rows; r++) ...[
+          if (r > 0) const SizedBox(height: 10),
+          Row(
+            children: [
+              for (var c = 0; c < columns; c++) ...[
+                if (c > 0) SizedBox(width: columns > 2 ? 8 : 10),
+                Expanded(child: r * columns + c < labels.length ? _pill(r * columns + c) : const SizedBox.shrink()),
+              ],
+            ],
+          ),
         ],
-      ));
-      start = end;
-    }
-    return Column(children: rows);
+      ],
+    );
   }
-
-  bool get _compact => columns > 2 || (rowSizes?.any((n) => n > 2) ?? false);
 
   Widget _pill(int i) {
     final on = i == selected;
     return GestureDetector(
       onTap: () => onChanged(i),
       child: Container(
-        height: _compact ? 42 : 46,
-        padding: EdgeInsets.symmetric(horizontal: _compact ? 8 : 12),
+        height: columns > 2 ? 42 : 46,
+        padding: EdgeInsets.symmetric(horizontal: columns > 2 ? 8 : 12),
         decoration: BoxDecoration(
           gradient: on
               ? const LinearGradient(colors: [Color(0xFFFFB63D), AppColors.primary], begin: Alignment.topCenter, end: Alignment.bottomCenter)
@@ -239,7 +227,7 @@ class StatusPillGrid extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (!_compact) ...[
+            if (columns <= 2) ...[
               Icon(icons[i], size: 18, color: on ? Colors.white : AppColors.slate700),
               const SizedBox(width: 7),
             ],
@@ -249,11 +237,11 @@ class StatusPillGrid extends StatelessWidget {
                 child: Text(
                   labels[i],
                   maxLines: 1,
-                  style: TextStyle(fontSize: _compact ? 12.5 : 13.5, fontWeight: FontWeight.w700, color: on ? Colors.white : AppColors.slate700),
+                  style: TextStyle(fontSize: columns > 2 ? 12.5 : 13.5, fontWeight: FontWeight.w700, color: on ? Colors.white : AppColors.slate700),
                 ),
               ),
             ),
-            SizedBox(width: _compact ? 5 : 7),
+            SizedBox(width: columns > 2 ? 5 : 7),
             Container(
               constraints: const BoxConstraints(minWidth: 24),
               height: 22,

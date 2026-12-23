@@ -31,8 +31,15 @@ class _ReviewsPageState extends State<ReviewsPage> {
               icon: Icons.star_outline,
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              padding: const EdgeInsets.all(16),
               children: [
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'View and manage reviews for your products',
+                    style: TextStyle(fontSize: 13, color: AppColors.slate500),
+                  ),
+                ),
                 for (final p in mockReviewedProducts)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),

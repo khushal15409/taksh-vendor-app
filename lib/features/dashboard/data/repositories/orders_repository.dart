@@ -14,15 +14,8 @@ class OrdersRepository {
 
   ResultFuture<Map<OrderStatus, int>> counts({String delivery = 'all'}) => _guard(() => _remote.counts(delivery: delivery));
 
-  ResultFuture<OrdersPage> list({
-    required OrderStatus status,
-    String search = '',
-    int page = 1,
-    String delivery = 'all',
-    String date = '',
-    String sort = '',
-  }) =>
-      _guard(() => _remote.list(status: status, search: search, page: page, delivery: delivery, date: date, sort: sort));
+  ResultFuture<OrdersPage> list({required OrderStatus status, String search = '', int page = 1, String delivery = 'all'}) =>
+      _guard(() => _remote.list(status: status, search: search, page: page, delivery: delivery));
 
   ResultFuture<OrdersPage> listByKey({required String status, String search = '', int page = 1, String delivery = 'all'}) =>
       _guard(() => _remote.listByKey(status: status, search: search, page: page, delivery: delivery));

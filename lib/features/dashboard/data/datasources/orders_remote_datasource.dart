@@ -52,10 +52,8 @@ class OrdersRemoteDataSource {
     String search = '',
     int page = 1,
     String delivery = 'all',
-    String date = '',
-    String sort = '',
   }) =>
-      listByKey(status: tabKey(status), search: search, page: page, delivery: delivery, date: date, sort: sort);
+      listByKey(status: tabKey(status), search: search, page: page, delivery: delivery);
 
   /// [status] is the API's tab key: all, received, accepted, ready, on_the_way, delivered, cancelled.
   Future<OrdersPage> listByKey({
@@ -63,12 +61,8 @@ class OrdersRemoteDataSource {
     String search = '',
     int page = 1,
     String delivery = 'all',
-    String date = '',
-    String sort = '',
   }) async {
     final res = await _api.get(ApiConstants.orders, query: {
-      if (date.isNotEmpty) 'date': date,
-      if (sort.isNotEmpty) 'sort': sort,
       'status': status,
       'page': page,
       'per_page': 20,

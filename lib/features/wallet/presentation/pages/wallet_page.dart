@@ -76,7 +76,7 @@ class _WalletPageState extends State<WalletPage> {
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: _BalanceCard(onWithdraw: _openWithdraw),
           ),
           Padding(
@@ -84,9 +84,9 @@ class _WalletPageState extends State<WalletPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: _MiniStat('Pending', _money(s.pending), const Color(0xFFF59E0B))),
+                Expanded(child: _MiniStat('Pending', _money(s.pending), 'Earned, paid once the return window ends', const Color(0xFFF59E0B))),
                 const SizedBox(width: 12),
-                Expanded(child: _MiniStat('Withdrawn', _money(s.withdrawn), const Color(0xFF0EA5E9))),
+                Expanded(child: _MiniStat('Withdrawn', _money(s.withdrawn), 'Paid to your bank', const Color(0xFF0EA5E9))),
               ],
             ),
           ),
@@ -95,9 +95,9 @@ class _WalletPageState extends State<WalletPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: _MiniStat('Waiting', _money(s.waiting), AppColors.attributes)),
+                Expanded(child: _MiniStat('Waiting', _money(s.waiting), 'Withdrawal requests under review', AppColors.attributes)),
                 const SizedBox(width: 12),
-                Expanded(child: _MiniStat('Lifetime earned', _money(s.lifetime), const Color(0xFF16A34A))),
+                Expanded(child: _MiniStat('Lifetime earned', _money(s.lifetime), 'Everything that reached your wallet', const Color(0xFF16A34A))),
               ],
             ),
           ),
@@ -111,10 +111,33 @@ class _WalletPageState extends State<WalletPage> {
             }),
           ),
           const SizedBox(height: 10),
-          TkTabPills(
-            labels: walletRanges,
-            selected: range,
-            onChanged: (i) => setState(() => range = i),
+          SizedBox(
+            height: 38,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: walletRanges.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, i) {
+                final on = i == range;
+                return GestureDetector(
+                  onTap: () => setState(() => range = i),
+                  child: Container(
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: on ? AppColors.slate900 : Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: on ? AppColors.slate900 : AppColors.borderSoft),
+                    ),
+                    child: Text(
+                      walletRanges[i],
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: on ? Colors.white : AppColors.slate700),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -221,9 +244,10 @@ class _BalanceCard extends StatelessWidget {
 }
 
 class _MiniStat extends StatelessWidget {
-  const _MiniStat(this.label, this.value, this.dot);
+  const _MiniStat(this.label, this.value, this.hint, this.dot);
   final String label;
   final String value;
+  final String hint;
   final Color dot;
 
   @override
@@ -248,6 +272,8 @@ class _MiniStat extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.slate900)),
           ),
+          const SizedBox(height: 4),
+          Text(hint, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), height: 1.4)),
         ],
       ),
     );

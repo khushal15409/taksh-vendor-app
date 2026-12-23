@@ -33,16 +33,22 @@ class _ReturnsPageState extends State<ReturnsPage> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          const SizedBox(height: 14),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 12),
+            child: Text(
+              'Items a customer sent back, once admin has approved the return and the pickup has started.',
+              style: TextStyle(fontSize: 13, color: AppColors.slate500),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: GridView.count(
               crossAxisCount: 2,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 3.1,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.6,
               children: [
                 TkStatTile(label: 'Returns shown', value: '${shown.length}', icon: Icons.keyboard_return, color: AppColors.returns),
                 TkStatTile(label: 'On the way', value: '${onTheWay.length}', icon: Icons.local_shipping_outlined, color: AppColors.info),
@@ -51,14 +57,14 @@ class _ReturnsPageState extends State<ReturnsPage> {
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           TkTabPills(
             labels: const ['On the way', 'Returned'],
             selected: tab,
             onChanged: (i) => setState(() => tab = i),
             counts: [onTheWay.length, returned.length],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           if (shown.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 24),

@@ -21,7 +21,7 @@ class ProductsPage extends StatefulWidget {
 class _ProductsPageState extends State<ProductsPage> {
   late List<Product> _products;
   final Map<String, bool> _onSale = {};
-  int _tab = 0; // 0 all, 1 pending, 2 approved, 3 rejected
+  int _tab = 0; // 0 pending, 1 active, 2 rejected
   int _kind = 0; // 0 all, 1 standard, 2 quick
   String _search = '';
   StockLimits _limits = const StockLimits();
@@ -38,9 +38,9 @@ class _ProductsPageState extends State<ProductsPage> {
   static const EdgeInsets _hp = EdgeInsets.symmetric(horizontal: 16);
 
   ProductStatus get _status =>
-      _tab == 1 ? ProductStatus.pending : (_tab == 2 ? ProductStatus.active : ProductStatus.rejected);
+      _tab == 0 ? ProductStatus.pending : (_tab == 1 ? ProductStatus.active : ProductStatus.rejected);
 
-  List<Product> get _tabItems => _tab == 0 ? List<Product>.of(_products) : _products.where((p) => p.status == _status).toList();
+  List<Product> get _tabItems => _products.where((p) => p.status == _status).toList();
 
   List<Product> get _visible {
     final q = _search.trim().toLowerCase();
@@ -76,30 +76,16 @@ class _ProductsPageState extends State<ProductsPage> {
             child: Column(
               children: [
                 StatusPillGrid(
-                  columns: 4,
-                  labels: const ['All', 'Pending', 'Approved', 'Rejected'],
-                  icons: const [Icons.apps, Icons.access_time, Icons.check_circle_outline, Icons.cancel_outlined],
+                  columns: 3,
+                  labels: const ['Pending', 'Approved', 'Rejected'],
+                  icons: const [Icons.access_time, Icons.check_circle_outline, Icons.cancel_outlined],
                   counts: [
-                    _products.length,
                     _countStatus(ProductStatus.pending),
                     _countStatus(ProductStatus.active),
                     _countStatus(ProductStatus.rejected),
                   ],
                   selected: _tab,
                   onChanged: (i) => setState(() => _tab = i),
-                ),
-                const SizedBox(height: 10),
-                StatusPillGrid(
-                  columns: 3,
-                  labels: const ['All', 'Standard', '30 min'],
-                  icons: const [Icons.apps, Icons.view_in_ar_outlined, Icons.bolt],
-                  counts: [
-                    tabItems.length,
-                    tabItems.where((p) => !p.isQuick).length,
-                    tabItems.where((p) => p.isQuick).length,
-                  ],
-                  selected: _kind,
-                  onChanged: (i) => setState(() => _kind = i),
                 ),
                 const SizedBox(height: 10),
                 Row(
@@ -112,6 +98,15 @@ class _ProductsPageState extends State<ProductsPage> {
                     ),
                     const SizedBox(width: 10),
                     _stockButton(),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _kindSwitch(
+                  ['All', 'Standard', '30 min'],
+                  [
+                    tabItems.length,
+                    tabItems.where((p) => !p.isQuick).length,
+                    tabItems.where((p) => p.isQuick).length,
                   ],
                 ),
               ],
@@ -128,10 +123,8 @@ class _ProductsPageState extends State<ProductsPage> {
                       message: _search.trim().isNotEmpty
                           ? 'No products found'
                           : (_tab == 0
-                              ? 'No products yet'
-                              : (_tab == 1
-                                  ? 'No products pending approval'
-                                  : (_tab == 2 ? 'No approved products yet' : 'No rejected products'))),
+                              ? 'No products pending approval'
+                              : (_tab == 1 ? 'No approved products yet' : 'No rejected products')),
                       icon: Icons.inventory_2_outlined,
                     ),
                   )
@@ -214,6 +207,70 @@ class _ProductsPageState extends State<ProductsPage> {
     );
   }
 
+  /// All / Standard / 30 min: a white box, the selected one is dark navy (as on the web panel).
+  Widget _kindSwitch(List<String> labels, List<int> counts) {
+    const icons = <IconData?>[null, Icons.view_in_ar_outlined, Icons.bolt];
+    return Container(
+      height: 50,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < labels.length; i++)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _kind = i),
+                child: Container(
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: _kind == i ? const Color(0xFF0B1536) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (icons[i] != null) ...[
+                          Icon(icons[i], size: 16, color: _kind == i ? Colors.white : AppColors.slate700),
+                          const SizedBox(width: 6),
+                        ],
+                        Text(
+                          labels[i],
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: _kind == i ? Colors.white : AppColors.slate700,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: _kind == i ? Colors.white.withValues(alpha: 0.18) : const Color(0xFFE8EDF3),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text('${counts[i]}',
+                              style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: _kind == i ? Colors.white : AppColors.slate700)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _card(Product p) {
     final on = _onSale[p.id] ?? true;
     final hidden = p.status == ProductStatus.active && !on;
@@ -257,8 +314,6 @@ class _ProductsPageState extends State<ProductsPage> {
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: stripColor),
                       ),
                       const Spacer(),
-                      StockDot(color: dot),
-                      const SizedBox(width: 10),
                       _statusWidget(p, on),
                     ],
                   ),
@@ -272,6 +327,8 @@ class _ProductsPageState extends State<ProductsPage> {
                         children: [
                           const ProductImagePlaceholder(size: 48),
                           const SizedBox(width: 10),
+                          StockDot(color: dot),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               p.name,
@@ -388,6 +445,8 @@ class _ProductsPageState extends State<ProductsPage> {
       ),
     );
   }
+
+
 
   Widget _statusWidget(Product p, bool on) {
     switch (p.status) {
