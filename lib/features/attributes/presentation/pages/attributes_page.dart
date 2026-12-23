@@ -46,26 +46,10 @@ class _AttributesPageState extends State<AttributesPage> {
         label: const Text('Add attribute'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
         children: [
-          const Text(
-            'Size, colour, weight and the like. Products use them to make variants.',
-            style: TextStyle(fontSize: 13, color: AppColors.textMuted),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${items.length} ${items.length == 1 ? 'attribute' : 'attributes'}',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
           TkSearchField(hint: 'Search attributes...', onChanged: (v) => setState(() => _search = v)),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           if (items.isEmpty)
             TkEmptyState(
               message: searching

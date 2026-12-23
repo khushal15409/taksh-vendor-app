@@ -107,14 +107,23 @@ class TkTabPills extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 42,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: labels.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) => _chip(i),
+    final n = labels.length;
+    final first = n <= 4 ? n : (n + 1) ~/ 2;
+    Widget row(int from, int to) => Row(
+          children: [
+            for (var i = from; i < to; i++) ...[
+              if (i > from) const SizedBox(width: 8),
+              Expanded(child: _chip(i)),
+            ],
+          ],
+        );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          row(0, first),
+          if (first < n) ...[const SizedBox(height: 8), row(first, n)],
+        ],
       ),
     );
   }
@@ -125,33 +134,46 @@ class TkTabPills extends StatelessWidget {
     return GestureDetector(
       onTap: () => onChanged(i),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        height: 42,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
-          color: on ? AppColors.primary : Colors.white,
-          borderRadius: BorderRadius.circular(10),
+          gradient: on
+              ? const LinearGradient(colors: [Color(0xFFFFB63D), AppColors.primary], begin: Alignment.topCenter, end: Alignment.bottomCenter)
+              : null,
+          color: on ? null : Colors.white,
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: on ? AppColors.primary : AppColors.line),
+          boxShadow: on
+              ? const [BoxShadow(color: Color(0x40F49A00), blurRadius: 10, offset: Offset(0, 4))]
+              : const [BoxShadow(color: Color(0x0A0F172A), blurRadius: 6, offset: Offset(0, 2))],
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(
-              labels[i],
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: on ? Colors.white : AppColors.slate700),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  labels[i],
+                  maxLines: 1,
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: on ? Colors.white : AppColors.slate700),
+                ),
+              ),
             ),
             if (hasCount) ...[
-              const SizedBox(width: 8),
+              const SizedBox(width: 5),
               Container(
-                constraints: const BoxConstraints(minWidth: 22),
-                height: 20,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
+                constraints: const BoxConstraints(minWidth: 24),
+                height: 22,
+                padding: const EdgeInsets.symmetric(horizontal: 7),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: on ? Colors.white.withValues(alpha: 0.25) : const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(10),
+                  color: on ? Colors.white : const Color(0xFFE8EDF3),
+                  borderRadius: BorderRadius.circular(11),
                 ),
                 child: Text(
                   '${counts![i]}',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: on ? Colors.white : AppColors.slate700),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: on ? AppColors.primaryDark : AppColors.slate700),
                 ),
               ),
             ],
@@ -178,33 +200,35 @@ class TkStatTile extends StatelessWidget {
   final Color color;
   final String? caption;
 
+  /// Compact tile: icon, value and label in one row (use with a grid aspect ratio of about 3).
   @override
   Widget build(BuildContext context) {
-    return TkCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.line),
+        boxShadow: const [BoxShadow(color: Color(0x0A0F172A), blurRadius: 6, offset: Offset(0, 2))],
+      ),
+      child: Row(
         children: [
-          Row(
-            children: [
-              if (icon != null) IconTile(icon: icon!, color: color, size: 36),
-              if (icon != null) const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: AppColors.slate500, fontWeight: FontWeight.w600),
+          if (icon != null) ...[IconTile(icon: icon!, color: color, size: 30), const SizedBox(width: 8)],
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.slate900)),
                 ),
-              ),
-            ],
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.slate500)),
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
-          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.text)),
-          if (caption != null) ...[
-            const SizedBox(height: 2),
-            Text(caption!, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
-          ],
         ],
       ),
     );

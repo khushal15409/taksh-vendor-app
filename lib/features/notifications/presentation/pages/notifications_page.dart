@@ -14,7 +14,7 @@ class NotificationsPage extends StatefulWidget {
 }
 
 class _NotificationsPageState extends State<NotificationsPage> {
-  static const List<String> _filters = <String>['All Notifications', 'Unread', 'Read'];
+  static const List<String> _filters = <String>['All', 'Unread', 'Read'];
 
   late List<VendorNotification> _items;
   int _filter = 0;
@@ -50,72 +50,31 @@ class _NotificationsPageState extends State<NotificationsPage> {
     return TkScaffold(
       title: 'Notifications',
       route: AppRoutes.notifications,
-      isRoot: false,
+      isRoot: true,
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.only(bottom: 16),
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text('Notifications',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-              ),
-              if (_unread > 0)
-                OutlinedButton(
+          TkTabPills(
+            labels: _filters,
+            counts: [_items.length, _unread, _items.length - _unread],
+            selected: _filter,
+            onChanged: (i) => setState(() => _filter = i),
+          ),
+          if (_unread > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
                   onPressed: _markAll,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  child: const Text('Mark all as read', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  style: TextButton.styleFrom(minimumSize: const Size(0, 30), padding: const EdgeInsets.symmetric(horizontal: 6)),
+                  child: const Text('Mark all as read', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                 ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [for (var i = 0; i < _filters.length; i++) _chip(i)],
-          ),
-          const SizedBox(height: 14),
+              ),
+            ),
+          const SizedBox(height: 6),
           if (list.isEmpty) _empty() else for (final n in list) _tile(n),
         ],
-      ),
-    );
-  }
-
-  Widget _chip(int i) {
-    final on = i == _filter;
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () => setState(() => _filter = i),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: on ? AppColors.primary : Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: on ? AppColors.primary : AppColors.line),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(_filters[i],
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: on ? Colors.white : const Color(0xFF475569))),
-            if (i == 1 && _unread > 0) ...[
-              const SizedBox(width: 6),
-              Container(
-                constraints: const BoxConstraints(minWidth: 16),
-                height: 16,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: on ? Colors.white.withValues(alpha: 0.3) : AppColors.primary, borderRadius: BorderRadius.circular(8)),
-                child: Text('$_unread',
-                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white)),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }

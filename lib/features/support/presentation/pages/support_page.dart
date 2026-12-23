@@ -42,7 +42,7 @@ class _SupportPageState extends State<SupportPage> {
       ),
       body: Column(
         children: [
-          const SizedBox(height: 12),
+          const SizedBox(height: 4),
           TkTabPills(
             labels: const ['All', 'Open', 'Closed'],
             counts: counts,

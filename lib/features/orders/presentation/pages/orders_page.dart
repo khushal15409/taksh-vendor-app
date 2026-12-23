@@ -71,27 +71,21 @@ class _OrdersViewState extends State<_OrdersView> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.only(bottom: 24),
               children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 16, 16, 12),
-                  child: Text(
-                    'Every order placed for your products, and what each one settles to you.',
-                    style: TextStyle(fontSize: 13, color: AppColors.slate500),
-                  ),
-                ),
+                const SizedBox(height: 14),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: GridView.count(
                     crossAxisCount: 2,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 1.6,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 3.1,
                     children: [
-                      TkStatTile(label: 'Orders shown', value: '${s.total}', icon: Icons.assignment_outlined, color: AppColors.orders),
-                      TkStatTile(label: 'You get', value: rupees(s.youGet), icon: Icons.currency_rupee, color: const Color(0xFF16A34A)),
-                      TkStatTile(label: 'Waiting on you', value: '$waiting', icon: Icons.hourglass_empty, color: const Color(0xFFCA8A04)),
-                      TkStatTile(label: 'Delivered', value: '${s.counts.of('delivered')}', icon: Icons.check_circle_outline, color: const Color(0xFF16A34A)),
+                      _SummaryTile(label: 'Orders shown', value: '${s.total}', icon: Icons.assignment_outlined, color: AppColors.orders),
+                      _SummaryTile(label: 'You get', value: rupees(s.youGet), icon: Icons.currency_rupee, color: const Color(0xFF16A34A)),
+                      _SummaryTile(label: 'Waiting on you', value: '$waiting', icon: Icons.hourglass_empty, color: const Color(0xFFCA8A04)),
+                      _SummaryTile(label: 'Delivered', value: '${s.counts.of('delivered')}', icon: Icons.check_circle_outline, color: const Color(0xFF16A34A)),
                     ],
                   ),
                 ),
@@ -113,19 +107,20 @@ class _OrdersViewState extends State<_OrdersView> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: OrderStatusGrid(
-                    columns: 4,
+                  child: StatusPillGrid(
+                    rowSizes: const [4, 3],
                     labels: [for (final f in kOrderFilters) f.$2],
+                    icons: const [],
                     selected: kOrderFilters.indexWhere((f) => f.$1 == s.status),
                     onChanged: (i) => cubit.setStatus(kOrderFilters[i].$1),
                     counts: [for (final f in kOrderFilters) s.counts.of(f.$1)],
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
                   child: TkSearchField(hint: 'Search orders', onChanged: cubit.search),
                 ),
                 if (s.loading)
@@ -238,6 +233,53 @@ class _OrderCard extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact figure tile for the top of the Orders page: icon, value and label in one row.
+class _SummaryTile extends StatelessWidget {
+  const _SummaryTile({required this.label, required this.value, required this.icon, required this.color});
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.line),
+        boxShadow: const [BoxShadow(color: Color(0x0A0F172A), blurRadius: 6, offset: Offset(0, 2))],
+      ),
+      child: Row(
+        children: [
+          IconTile(icon: icon, color: color, size: 30),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                ),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.slate500),
+                ),
+              ],
+            ),
           ),
         ],
       ),

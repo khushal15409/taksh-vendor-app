@@ -9,7 +9,7 @@ import '../routing/app_routes.dart';
 import '../theme/app_colors.dart';
 import 'menu_items.dart';
 
-/// Page frame, styled like the vendor web panel: a flat white header (logo, bell, profile) with a
+/// Page frame, styled like the vendor web panel: one common header on every page (logo + the Standard / 30 min switches) with a
 /// thin border, a light grey page, white cards, and a white bottom bar whose active tab is tinted orange.
 ///
 /// Root pages (isRoot: true): header + page title + bottom bar with Dashboard / Products / Inventory /
@@ -48,21 +48,43 @@ class TkScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!isRoot) {
-      return Scaffold(
-        backgroundColor: backgroundColor ?? AppColors.background,
-        appBar: AppBar(
-          title: Text(title),
-          systemOverlayStyle: SystemUiOverlayStyle.dark,
-          shape: const Border(bottom: BorderSide(color: AppColors.borderHeader)),
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => context.canPop() ? context.pop() : context.go(AppRoutes.dashboard),
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          backgroundColor: backgroundColor ?? AppColors.background,
+          body: Column(
+            children: [
+              const _TopBar(),
+              Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(bottom: BorderSide(color: AppColors.borderHeader)),
+                ),
+                padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: () => context.canPop() ? context.pop() : context.go(AppRoutes.dashboard),
+                    ),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.slate900),
+                      ),
+                    ),
+                    ...actions,
+                  ],
+                ),
+              ),
+              if (bottom != null) bottom!,
+              Expanded(child: body),
+            ],
           ),
-          actions: actions,
-          bottom: bottom,
+          floatingActionButton: floatingActionButton,
         ),
-        body: body,
-        floatingActionButton: floatingActionButton,
       );
     }
 
@@ -72,7 +94,7 @@ class TkScaffold extends StatelessWidget {
         backgroundColor: backgroundColor ?? AppColors.background,
         body: Column(
           children: [
-            _TopBar(showSwitches: showCatalogueSwitches),
+            const _TopBar(),
             if (topExtra != null) Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 0), child: topExtra),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
@@ -116,10 +138,7 @@ class TkScaffold extends StatelessWidget {
 /// Header: soft white-to-cream gradient, logo on the left, bell and profile ring on the right,
 /// and a thin orange gradient line along the bottom edge.
 class _TopBar extends StatelessWidget {
-  const _TopBar({this.showSwitches = false});
-
-  /// Dashboard: the Standard / 30 min switches sit in the header, between the logo and the bell.
-  final bool showSwitches;
+  const _TopBar();
 
   @override
   Widget build(BuildContext context) {
@@ -143,16 +162,13 @@ class _TopBar extends StatelessWidget {
               child: Row(
                 children: [
                   Image.asset('assets/images/logo.png', height: 32, filterQuality: FilterQuality.high),
-                  if (showSwitches)
-                    const Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 10),
-                        child: CatalogueSwitchesBar(compact: true),
-                      ),
-                    )
-                  else
-                    const Spacer(),
-                  const _BellButton(),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: CatalogueSwitchesBar(compact: true),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -165,45 +181,6 @@ class _TopBar extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _BellButton extends StatelessWidget {
-  const _BellButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => context.push(AppRoutes.notifications),
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              color: AppColors.primarySoft,
-              border: Border.all(color: const Color(0xFFFFE2B8)),
-            ),
-            child: const Icon(Icons.notifications_none, size: 21, color: AppColors.primaryDark),
-          ),
-        ),
-        Positioned(
-          right: -3,
-          top: -3,
-          child: Container(
-            constraints: const BoxConstraints(minWidth: 17),
-            height: 17,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            decoration: BoxDecoration(color: AppColors.danger, borderRadius: BorderRadius.circular(9)),
-            alignment: Alignment.center,
-            child: const Text('3', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -312,12 +289,12 @@ class TkBottomNav extends StatelessWidget {
     _Tab('Products', Icons.view_in_ar_outlined, Icons.view_in_ar_outlined, AppRoutes.products, color: Color(0xFF7C3AED)),
     _Tab('Inventory', Icons.move_to_inbox_outlined, Icons.move_to_inbox_outlined, AppRoutes.inventory, color: Color(0xFF16A34A)),
     _Tab('Orders', Icons.assignment_outlined, Icons.assignment_outlined, AppRoutes.orders, color: Color(0xFF9333EA), dot: true),
-    _Tab('Reviews', Icons.star_border_rounded, Icons.star_border_rounded, AppRoutes.reviews, color: Color(0xFFDB2777)),
+    _Tab('Alerts', Icons.notifications_none, Icons.notifications_none, AppRoutes.notifications, color: Color(0xFFDB2777), dot: true),
   ];
 
   /// "More" menu groups, separated by dividers.
   static const List<List<String>> _moreGroups = [
-    [AppRoutes.kpi, AppRoutes.attributes, AppRoutes.supplies],
+    [AppRoutes.reviews, AppRoutes.kpi, AppRoutes.attributes, AppRoutes.supplies],
     [AppRoutes.returns, AppRoutes.wallet, AppRoutes.bank],
     [AppRoutes.settings, AppRoutes.support, AppRoutes.documentation, AppRoutes.subUsers],
   ];

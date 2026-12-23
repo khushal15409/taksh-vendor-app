@@ -155,7 +155,8 @@ class _DashboardPageState extends State<DashboardPage> {
             child: Column(
               children: [
                 StatusPillGrid(
-                  labels: const ['Orders Received', 'Accepted', 'Ready to Ship', 'On the Way', 'Delivered', 'Cancelled'],
+                  columns: 3,
+                  labels: const ['Received', 'Accepted', 'Ready to Ship', 'On the Way', 'Delivered', 'Cancelled'],
                   icons: const [
                     Icons.access_time,
                     Icons.check_circle_outline,
