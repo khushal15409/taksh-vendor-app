@@ -105,25 +105,9 @@ class _ProductsPageState extends State<ProductsPage> {
                 Row(
                   children: [
                     Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(18),
-                          boxShadow: const [BoxShadow(color: Color(0x120F172A), blurRadius: 12, offset: Offset(0, 4))],
-                        ),
-                        child: TextField(
-                          onChanged: (v) => setState(() => _search = v),
-                          decoration: InputDecoration(
-                            filled: true,
-                            fillColor: Colors.white,
-                            hintText: 'Search by name or SKU',
-                            hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
-                            prefixIcon: const Icon(Icons.search, size: 22, color: AppColors.slate500),
-                            contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: AppColors.line)),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: AppColors.line)),
-                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: AppColors.primary)),
-                          ),
-                        ),
+                      child: TkSearchField(
+                        hint: 'Search products by name or SKU...',
+                        onChanged: (v) => setState(() => _search = v),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -135,21 +119,8 @@ class _ProductsPageState extends State<ProductsPage> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(0, 0, 0, 90),
+              padding: const EdgeInsets.fromLTRB(0, 4, 0, 90),
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
-                  child: Row(
-                    children: [
-                      Container(width: 4, height: 18, decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(2))),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${const ['All Products', 'Pending Products', 'Approved Products', 'Rejected Products'][_tab]} (${items.length})',
-                        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.slate900),
-                      ),
-                    ],
-                  ),
-                ),
                 if (items.isEmpty)
                   Padding(
                     padding: _hp,
@@ -166,6 +137,15 @@ class _ProductsPageState extends State<ProductsPage> {
                   )
                 else ...[
                   for (final p in items) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: _card(p)),
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        "You've reached the end of the list",
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF94A3B8)),
+                      ),
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -183,13 +163,12 @@ class _ProductsPageState extends State<ProductsPage> {
         borderRadius: BorderRadius.circular(12),
         onTap: _openStockLimits,
         child: Container(
-          width: 50,
-          height: 50,
+          width: 46,
+          height: 46,
           decoration: BoxDecoration(
-            color: const Color(0xFFDCFCE7),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFBBF7D0)),
-            boxShadow: const [BoxShadow(color: Color(0x120F172A), blurRadius: 12, offset: Offset(0, 4))],
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.line),
           ),
           child: const Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -235,30 +214,13 @@ class _ProductsPageState extends State<ProductsPage> {
     );
   }
 
-  /// Product card, same family as the dashboard's order card: photo, name and status, the green
-  /// "You get" strip, the three prices, MRP / stock, and the View / Edit / Delete buttons.
   Widget _card(Product p) {
     final on = _onSale[p.id] ?? true;
     final hidden = p.status == ProductStatus.active && !on;
     final dot = stockColor(p.lowestStock, _limits);
     final gst = double.tryParse(p.gstSlab.replaceAll('%', '')) ?? 0;
     final split = PriceBreakupData(mrp: p.minSelling, gstPercent: gst);
-    final chipColor = p.isQuick ? const Color(0xFFC2410C) : const Color(0xFF5B21B6);
-    const green = AppColors.successDeep;
-
-    Widget price(String label, String value, Color color) => Expanded(
-          child: Column(
-            children: [
-              Text(label, style: const TextStyle(fontSize: 11.5, color: AppColors.slate500)),
-              const SizedBox(height: 3),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(value, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: color)),
-              ),
-            ],
-          ),
-        );
-
+    final stripColor = p.isQuick ? const Color(0xFFC2410C) : const Color(0xFF5B21B6);
     return Opacity(
       opacity: hidden ? 0.7 : 1,
       child: Container(
@@ -266,82 +228,81 @@ class _ProductsPageState extends State<ProductsPage> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: const Color(0xFFEDF2F7)),
-          boxShadow: const [BoxShadow(color: Color(0x140F172A), blurRadius: 18, offset: Offset(0, 6))],
+          boxShadow: const [BoxShadow(color: Color(0x120F172A), blurRadius: 20, offset: Offset(0, 6))],
         ),
+        clipBehavior: Clip.antiAlias,
         child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
+          color: Colors.white,
           child: InkWell(
-            borderRadius: BorderRadius.circular(20),
             onTap: () => context.push(AppRoutes.productDetailOf(p.id)),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: p.isQuick
+                          ? const [Color(0xFFFFF4D6), Color(0xFFFFF9EA)]
+                          : const [Color(0xFFEFEBFF), Color(0xFFF8F6FF)],
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(p.isQuick ? Icons.bolt : Icons.view_in_ar_outlined, size: 16, color: stripColor),
+                      const SizedBox(width: 7),
+                      Text(
+                        p.isQuick ? '30 MIN DELIVERY' : 'STANDARD DELIVERY',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.4, color: stripColor),
+                      ),
+                      const Spacer(),
+                      StockDot(color: dot),
+                      const SizedBox(width: 10),
+                      _statusWidget(p, on),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const ProductImagePlaceholder(size: 72),
-                      const SizedBox(width: 12),
-                      Expanded(
+                      Row(
+                        children: [
+                          const ProductImagePlaceholder(size: 48),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              p.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.slate900),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                        decoration: BoxDecoration(color: const Color(0xFFF5F7FA), borderRadius: BorderRadius.circular(14)),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    p.name,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.slate900),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                _statusWidget(p, on),
-                              ],
-                            ),
-                            const SizedBox(height: 5),
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: chipColor.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(p.isQuick ? Icons.bolt : Icons.view_in_ar_outlined, size: 13, color: chipColor),
-                                      const SizedBox(width: 4),
-                                      Text(p.isQuick ? '30 min' : 'Standard',
-                                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: chipColor)),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                StockDot(color: dot),
-                              ],
-                            ),
-                            const SizedBox(height: 7),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                              decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(12)),
-                              child: Row(
+                            Text('You get ${rupee(split.youGet)}',
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
+                            const SizedBox(height: 3),
+                            Text.rich(
+                              TextSpan(
+                                style: const TextStyle(fontSize: 11.5, height: 1.4, color: AppColors.slate500),
                                 children: [
-                                  const Icon(Icons.account_balance_wallet_outlined, size: 17, color: green),
-                                  const SizedBox(width: 7),
-                                  Expanded(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: Text('You get ${rupee(split.youGet)}',
-                                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: green)),
-                                    ),
+                                  TextSpan(
+                                      text:
+                                          'Selling price ${rupee(p.minSelling)} + Taksh charge ${rupee(PriceBreakupData.takshCharge)} = Customer pays '),
+                                  TextSpan(
+                                    text: rupee(split.customerPays),
+                                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.slate900),
                                   ),
                                 ],
                               ),
@@ -349,80 +310,65 @@ class _ProductsPageState extends State<ProductsPage> {
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  IntrinsicHeight(
-                    child: Row(
-                      children: [
-                        price('Selling Price', rupee(p.minSelling), AppColors.slate900),
-                        const VerticalDivider(width: 1, color: Color(0xFFE2E8F0)),
-                        price('Taksh Charge', rupee(PriceBreakupData.takshCharge), AppColors.slate900),
-                        const VerticalDivider(width: 1, color: Color(0xFFE2E8F0)),
-                        price('Customer Pays', rupee(split.customerPays), green),
+                      if (p.status == ProductStatus.rejected && p.rejectReason != null) ...[
+                        const SizedBox(height: 8),
+                        InkWell(
+                          onTap: () => _showReason(p),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.info_outline, size: 16, color: AppColors.danger),
+                              SizedBox(width: 6),
+                              Text('View Reason',
+                                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.danger)),
+                            ],
+                          ),
+                        ),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Divider(height: 1, color: Color(0xFFEDF2F7)),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Text.rich(TextSpan(
-                        style: const TextStyle(fontSize: 12.5, color: AppColors.slate500),
+                      const SizedBox(height: 10),
+                      // MRP, stock and the three buttons, all in one row.
+                      Row(
                         children: [
-                          const TextSpan(text: 'MRP: '),
-                          TextSpan(text: rupee(p.minMrp), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text.rich(TextSpan(
+                                  style: const TextStyle(fontSize: 12.5, color: AppColors.slate500),
+                                  children: [
+                                    const TextSpan(text: 'MRP: '),
+                                    TextSpan(
+                                        text: rupee(p.minMrp),
+                                        style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                                  ],
+                                )),
+                                const SizedBox(height: 3),
+                                Text.rich(TextSpan(
+                                  style: const TextStyle(fontSize: 12.5, color: AppColors.slate500),
+                                  children: [
+                                    const TextSpan(text: 'Stock: '),
+                                    TextSpan(
+                                        text: p.totalStock > 0 ? '${p.totalStock} units' : 'Out of stock',
+                                        style: TextStyle(fontWeight: FontWeight.w800, color: dot)),
+                                  ],
+                                )),
+                              ],
+                            ),
+                          ),
+                          _roundBtn(Icons.visibility_outlined, AppColors.slate700, AppColors.line,
+                              () => context.push(AppRoutes.productDetailOf(p.id))),
+                          const SizedBox(width: 8),
+                          _roundBtn(Icons.edit_outlined, AppColors.slate700, AppColors.line,
+                              () => context.push(AppRoutes.productEditOf(p.id))),
+                          const SizedBox(width: 8),
+                          _roundBtn(Icons.delete_outline, const Color(0xFFDC2626), const Color(0xFFFCA5A5),
+                              () => _confirmDelete(p)),
                         ],
-                      )),
-                      const Spacer(),
-                      Text.rich(TextSpan(
-                        style: const TextStyle(fontSize: 12.5, color: AppColors.slate500),
-                        children: [
-                          const TextSpan(text: 'Stock: '),
-                          TextSpan(
-                              text: p.totalStock > 0 ? '${p.totalStock} units' : 'Out of stock',
-                              style: TextStyle(fontWeight: FontWeight.w800, color: dot)),
-                        ],
-                      )),
-                    ],
-                  ),
-                  if (p.status == ProductStatus.rejected && p.rejectReason != null) ...[
-                    const SizedBox(height: 8),
-                    InkWell(
-                      onTap: () => _showReason(p),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.info_outline, size: 16, color: AppColors.danger),
-                          SizedBox(width: 6),
-                          Text('View Reason',
-                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.danger)),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _actionBtn(Icons.visibility_outlined, 'View', AppColors.slate700, AppColors.line,
-                            () => context.push(AppRoutes.productDetailOf(p.id))),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _actionBtn(Icons.edit_outlined, 'Edit', AppColors.primaryDark, AppColors.primary,
-                            () => context.push(AppRoutes.productEditOf(p.id))),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _actionBtn(Icons.delete_outline, 'Delete', AppColors.danger, const Color(0xFFFCA5A5),
-                            () => _confirmDelete(p)),
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -430,25 +376,15 @@ class _ProductsPageState extends State<ProductsPage> {
     );
   }
 
-  Widget _actionBtn(IconData icon, String label, Color color, Color border, VoidCallback onTap) {
-    final shape = StadiumBorder(side: BorderSide(color: border, width: 1.2));
-    return Material(
-      color: Colors.white,
-      shape: shape,
-      child: InkWell(
-        customBorder: shape,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 17, color: color),
-              const SizedBox(width: 5),
-              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: color)),
-            ],
-          ),
-        ),
+  Widget _roundBtn(IconData icon, Color color, Color border, VoidCallback onTap) {
+    return InkWell(
+      customBorder: const CircleBorder(),
+      onTap: onTap,
+      child: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: border)),
+        child: Icon(icon, size: 18, color: color),
       ),
     );
   }
