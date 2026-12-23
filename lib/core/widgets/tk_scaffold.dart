@@ -28,7 +28,13 @@ class TkScaffold extends StatelessWidget {
     this.floatingActionButton,
     this.bottom,
     this.backgroundColor,
+    this.subtitle,
+    this.art,
   });
+
+  /// Welcome banner: a line under the title and a picture on the right (dashboard).
+  final String? subtitle;
+  final Widget? art;
 
   final String title;
   final Widget body;
@@ -97,7 +103,7 @@ class TkScaffold extends StatelessWidget {
             const _TopBar(),
             if (topExtra != null) Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 0), child: topExtra),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+              padding: EdgeInsets.fromLTRB(16, art != null ? 10 : 14, 16, art != null ? 4 : 8),
               child: Row(
                 children: [
                   Expanded(
@@ -105,21 +111,32 @@ class TkScaffold extends StatelessWidget {
                       children: [
                         Container(
                           width: 4,
-                          height: 22,
+                          height: subtitle != null ? 42 : 22,
                           decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(2)),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(
-                            title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.slate900),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.slate900),
+                              ),
+                              if (subtitle != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(subtitle!, style: const TextStyle(fontSize: 12.5, color: AppColors.slate500)),
+                                ),
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
+                  if (art != null) art!,
                   ...actions,
                 ],
               ),

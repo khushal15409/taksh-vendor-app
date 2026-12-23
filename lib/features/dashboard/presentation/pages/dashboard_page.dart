@@ -10,6 +10,7 @@ import '../../domain/entities/vendor_order.dart';
 import '../bloc/orders_cubit.dart';
 import '../widgets/order_action_sheets.dart';
 import '../widgets/label_opener.dart';
+import '../widgets/order_filter_sheet.dart';
 import '../widgets/order_card.dart';
 import '../widgets/order_status_grid.dart';
 import '../widgets/terms_dialog.dart';
@@ -129,7 +130,7 @@ class _DashboardPageState extends State<DashboardPage> {
   /// "Welcome, <name>" for the signed-in vendor (just "Welcome" until the name is known).
   String _welcomeTitle(BuildContext context) {
     final name = context.watch<AuthBloc>().state.session?.displayName.trim() ?? '';
-    return name.isEmpty ? 'Welcome' : 'Welcome, $name';
+    return name.isEmpty ? 'Welcome \u{1F44B}' : 'Welcome, $name \u{1F44B}';
   }
 
   @override
@@ -143,6 +144,8 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _buildPage(BuildContext context, OrdersState st) {
     return TkScaffold(
       title: _welcomeTitle(context),
+      subtitle: 'Manage your orders and grow your business',
+      art: const ShopArt(size: 58),
       route: AppRoutes.dashboard,
       isRoot: true,
       showCatalogueSwitches: true,
@@ -155,7 +158,7 @@ class _DashboardPageState extends State<DashboardPage> {
             child: Column(
               children: [
                 StatusPillGrid(
-                  columns: 3,
+                  rowSizes: const [4, 2],
                   labels: const ['Received', 'Accepted', 'Ready to Ship', 'On the Way', 'Delivered', 'Cancelled'],
                   icons: const [
                     Icons.access_time,
@@ -170,7 +173,13 @@ class _DashboardPageState extends State<DashboardPage> {
                   onChanged: (i) => _cubit.selectTab(_tabs[i]),
                 ),
                 const SizedBox(height: 10),
-                _searchField(st),
+                Row(
+                  children: [
+                    Expanded(child: _searchField(st)),
+                    const SizedBox(width: 10),
+                    _filterButton(st),
+                  ],
+                ),
               ],
             ),
           ),
@@ -183,7 +192,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.only(bottom: 16),
                 children: [
-                  const SizedBox(height: 4),
+                  _sectionHeading(st),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(children: _listChildren(st)),
@@ -269,32 +278,109 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _searchField(OrdersState st) {
     OutlineInputBorder b(Color c) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(18),
           borderSide: BorderSide(color: c),
         );
-    return TextField(
-  controller: _search,
-  onChanged: _cubit.search,
-  decoration: InputDecoration(
-    filled: true,
-    fillColor: Colors.white,
-    hintText: 'Search by order number',
-    hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
-    prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate500),
-    contentPadding: const EdgeInsets.symmetric(vertical: 13),
-    enabledBorder: b(AppColors.line),
-    border: b(AppColors.line),
-    focusedBorder: b(AppColors.primary),
-    suffixIcon: st.query.isEmpty
-        ? null
-        : IconButton(
-            icon: const Icon(Icons.close, size: 18),
-            onPressed: () {
-              _search.clear();
-              _cubit.search('');
-            },
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [BoxShadow(color: Color(0x120F172A), blurRadius: 12, offset: Offset(0, 4))],
+      ),
+      child: TextField(
+        controller: _search,
+        onChanged: _cubit.search,
+        decoration: InputDecoration(
+          filled: true,
+          fillColor: Colors.white,
+          hintText: 'Search by order number',
+          hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
+          prefixIcon: const Icon(Icons.search, size: 22, color: AppColors.slate500),
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+          enabledBorder: b(AppColors.line),
+          border: b(AppColors.line),
+          focusedBorder: b(AppColors.primary),
+          suffixIcon: st.query.isEmpty
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.close, size: 18),
+                  onPressed: () {
+                    _search.clear();
+                    _cubit.search('');
+                  },
+                ),
+        ),
+      ),
+    );
+  }
+
+  /// Green funnel button beside the search; a dot shows that a filter is on.
+  Widget _filterButton(OrdersState st) {
+    return GestureDetector(
+      onTap: () => _openFilters(st),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(
+              color: const Color(0xFFDCFCE7),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFBBF7D0)),
+              boxShadow: const [BoxShadow(color: Color(0x120F172A), blurRadius: 12, offset: Offset(0, 4))],
+            ),
+            child: const Icon(Icons.filter_alt_outlined, color: AppColors.successDeep),
           ),
-  ),
-);
+          if (st.filtered)
+            Positioned(
+              right: -2,
+              top: -2,
+              child: Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// "Pending Orders (10)" style heading with the orange bar.
+  Widget _sectionHeading(OrdersState st) {
+    const names = {
+      OrderStatus.received: 'Pending Orders',
+      OrderStatus.accepted: 'Accepted Orders',
+      OrderStatus.ready: 'Ready to Ship',
+      OrderStatus.onTheWay: 'On the Way',
+      OrderStatus.delivered: 'Delivered Orders',
+      OrderStatus.cancelled: 'Cancelled Orders',
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+      child: Row(
+        children: [
+          Container(width: 4, height: 18, decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(2))),
+          const SizedBox(width: 8),
+          Text('${names[st.tab]} (${st.countOf(st.tab)})',
+              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openFilters(OrdersState st) async {
+    final r = await showModalBottomSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (_) => OrderFilterSheet(delivery: st.delivery, date: st.date, sort: st.sort),
+    );
+    if (r != null) _cubit.applyFilters(delivery: r[0], date: r[1], sort: r[2]);
   }
 }
