@@ -40,7 +40,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Colors.white, Color(0xFFFFF4E0), Color(0xFFFFE3B0)],
+              colors: [Colors.white, Color(0xFFE5F5FC), Color(0xFFBDE7F8)],
             ),
           ),
           child: Stack(

@@ -53,7 +53,11 @@ class StatusPillGrid extends StatelessWidget {
             children: [
               for (var c = 0; c < columns; c++) ...[
                 if (c > 0) const SizedBox(width: 8),
-                Expanded(child: r * columns + c < labels.length ? _card(r * columns + c) : const SizedBox.shrink()),
+                Expanded(
+                  child: r * columns + c < labels.length
+                      ? _card(r * columns + c)
+                      : const SizedBox.shrink(),
+                ),
               ],
             ],
           ),
@@ -64,33 +68,45 @@ class StatusPillGrid extends StatelessWidget {
 
   Widget _card(int i) {
     final on = i == selected || i == alsoSelected;
-    final accent = colors != null && i < colors!.length ? colors![i] : _palette[i % _palette.length];
+    final accent = colors != null && i < colors!.length
+        ? colors![i]
+        : _palette[i % _palette.length];
     // Four in a row, or a long number in three, leaves no room beside the name: the count goes under it.
     final tight = columns > 3 || (columns == 3 && '${counts[i]}'.length > 3);
     final label = labels[i];
     // Longer names with several words break onto two lines instead of shrinking.
     final space = label.indexOf(' ');
-    final text = !tight && label.length > 10 && space > 0 ? label.replaceFirst(' ', '\n') : label;
+    final text = !tight && label.length > 10 && space > 0
+        ? label.replaceFirst(' ', '\n')
+        : label;
 
     final name = FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
-      child: Text(text,
-          style: TextStyle(
-              fontSize: tight ? 10.5 : 11.5,
-              height: 1.15,
-              fontWeight: FontWeight.w700,
-              color: on ? Colors.white : AppColors.slate900)),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: tight ? 10.5 : 11.5,
+          height: 1.15,
+          fontWeight: FontWeight.w700,
+          color: on ? Colors.white : AppColors.slate900,
+        ),
+      ),
     );
     final number = FittedBox(
       fit: BoxFit.scaleDown,
-      child: Text('${counts[i]}',
-          maxLines: 1,
-          style: TextStyle(
-              fontSize: tight ? 13 : 12,
-              height: 1.2,
-              fontWeight: FontWeight.w800,
-              color: on && !tight ? AppColors.primaryDark : (on ? Colors.white : AppColors.slate900))),
+      child: Text(
+        '${counts[i]}',
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: tight ? 13 : 12,
+          height: 1.2,
+          fontWeight: FontWeight.w800,
+          color: on && !tight
+              ? AppColors.primaryDark
+              : (on ? Colors.white : AppColors.slate900),
+        ),
+      ),
     );
 
     return Semantics(
@@ -104,16 +120,31 @@ class StatusPillGrid extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: tight ? 4 : 6),
           decoration: BoxDecoration(
             gradient: on
-                ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFB63D), AppColors.primary])
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF45A9E6), AppColors.primary],
+                  )
                 : null,
-            color: on ? null : Color.alphaBlend(accent.withValues(alpha: 0.07), Colors.white),
+            color: on
+                ? null
+                : Color.alphaBlend(
+                    accent.withValues(alpha: 0.07),
+                    Colors.white,
+                  ),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: on ? AppColors.primary : accent.withValues(alpha: 0.25)),
+            border: Border.all(
+              color: on ? AppColors.primary : accent.withValues(alpha: 0.25),
+            ),
             boxShadow: AppColors.cardShadow,
           ),
           child: Row(
             children: [
-              Icon(icons[i], size: tight ? 15 : 17, color: on ? Colors.white : accent),
+              Icon(
+                icons[i],
+                size: tight ? 15 : 17,
+                color: on ? Colors.white : accent,
+              ),
               SizedBox(width: tight ? 3 : 5),
               if (tight)
                 Expanded(

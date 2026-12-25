@@ -58,23 +58,37 @@ class TkScaffold extends StatelessWidget {
         body: Column(
           children: [
             const _TopBar(),
-            if (topExtra != null) Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 0), child: topExtra),
+            if (topExtra != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                child: topExtra,
+              ),
             Padding(
-              padding: EdgeInsets.fromLTRB(isRoot ? 16 : 6, isRoot ? 10 : 4, 16, 8),
+              padding: EdgeInsets.fromLTRB(
+                isRoot ? 16 : 6,
+                isRoot ? 10 : 4,
+                16,
+                8,
+              ),
               child: Row(
                 children: [
                   if (isRoot) ...[
                     Container(
                       width: 4,
                       height: subtitle == null ? 22 : 42,
-                      decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(2)),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                     const SizedBox(width: 10),
                   ] else
                     IconButton(
                       icon: const Icon(Icons.arrow_back),
                       tooltip: 'Back',
-                      onPressed: () => context.canPop() ? context.pop() : context.go(AppRoutes.dashboard),
+                      onPressed: () => context.canPop()
+                          ? context.pop()
+                          : context.go(AppRoutes.dashboard),
                     ),
                   Expanded(
                     child: Column(
@@ -86,33 +100,58 @@ class TkScaffold extends StatelessWidget {
                             title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.slate900),
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.slate900,
+                            ),
                           )
                         else
                           // Welcome block: each text stays on its one line, shrinking on small phones.
                           FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Text(title,
-                                style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                            child: Text(
+                              title,
+                              style: const TextStyle(
+                                fontSize: 21,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.slate900,
+                              ),
+                            ),
                           ),
                         if (subtitle != null) ...[
                           const SizedBox(height: 4),
                           FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Text(subtitle!, style: const TextStyle(fontSize: 12, color: AppColors.slate700)),
+                            child: Text(
+                              subtitle!,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.slate700,
+                              ),
+                            ),
                           ),
                         ],
                       ],
                     ),
                   ),
-                  if (titleArt != null) ...[const SizedBox(width: 8), titleArt!],
+                  if (titleArt != null) ...[
+                    const SizedBox(width: 8),
+                    titleArt!,
+                  ],
                   ...actions,
                 ],
               ),
             ),
             if (bottom != null) bottom!,
             // The header already covers the status bar, so the body must not add that space again.
-            Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: body)),
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: body,
+              ),
+            ),
           ],
         ),
         floatingActionButton: floatingActionButton,
@@ -122,7 +161,7 @@ class TkScaffold extends StatelessWidget {
   }
 }
 
-/// Header: soft orange, logo on the left, a thin divider, then the Standard / 30 min switches on the right.
+/// Pale blue app header with the vendor logo and catalogue controls.
 class _TopBar extends StatelessWidget {
   const _TopBar();
 
@@ -134,10 +173,9 @@ class _TopBar extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFFFF3DC), Color(0xFFFFDFA3)],
+          colors: [Color(0xFFBDE7F8), Color(0xFFDDF3FB)],
         ),
-        border: Border(bottom: BorderSide(color: AppColors.primary, width: 2)),
-        boxShadow: [BoxShadow(color: Color(0x1F0F172A), blurRadius: 10, offset: Offset(0, 3))],
+        border: Border(bottom: BorderSide(color: Color(0x1A075A9B))),
       ),
       child: SafeArea(
         bottom: false,
@@ -145,14 +183,21 @@ class _TopBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 10, 14, 10),
           child: Row(
             children: [
-              Image.asset('assets/images/logo.png', height: 36, filterQuality: FilterQuality.high),
+              Image.asset(
+                'assets/images/logo.png',
+                height: 36,
+                filterQuality: FilterQuality.high,
+              ),
               const SizedBox(width: 12),
               Container(width: 1, height: 34, color: const Color(0xFFD5DDE8)),
               const SizedBox(width: 10),
               const Expanded(
                 child: Align(
                   alignment: Alignment.centerRight,
-                  child: SizedBox(width: 140, child: CatalogueSwitchesBar(compact: true)),
+                  child: SizedBox(
+                    width: 140,
+                    child: CatalogueSwitchesBar(compact: true),
+                  ),
                 ),
               ),
             ],
@@ -180,22 +225,41 @@ class CatalogueSwitchesBar extends StatelessWidget {
       listenable: Listenable.merge([_standard, _quick]),
       builder: (context, _) => Row(
         children: [
-          Expanded(child: _pill('Standard', _standard.value, (v) => _confirm(context, 'Standard', v, _standard))),
+          Expanded(
+            child: _pill(
+              'Standard',
+              _standard.value,
+              (v) => _confirm(context, 'Standard', v, _standard),
+            ),
+          ),
           SizedBox(width: compact ? 6 : 10),
-          Expanded(child: _pill('30 min', _quick.value, (v) => _confirm(context, '30 min', v, _quick))),
+          Expanded(
+            child: _pill(
+              '30 min',
+              _quick.value,
+              (v) => _confirm(context, '30 min', v, _quick),
+            ),
+          ),
         ],
       ),
     );
   }
 
   /// Asks first; the switch only changes when the vendor confirms.
-  Future<void> _confirm(BuildContext context, String label, bool turnOn, ValueNotifier<bool> target) async {
+  Future<void> _confirm(
+    BuildContext context,
+    String label,
+    bool turnOn,
+    ValueNotifier<bool> target,
+  ) async {
     final what = label == '30 min' ? '30 min delivery' : 'Standard delivery';
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(turnOn ? 'Turn on $what?' : 'Turn off $what?',
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        title: Text(
+          turnOn ? 'Turn on $what?' : 'Turn off $what?',
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        ),
         content: Text(
           turnOn
               ? 'Customers will be able to order your $what products again.'
@@ -203,9 +267,16 @@ class CatalogueSwitchesBar extends StatelessWidget {
           style: const TextStyle(fontSize: 14, color: AppColors.slate700),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No, go back')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('No, go back'),
+          ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: turnOn ? AppColors.successDeep : AppColors.danger),
+            style: FilledButton.styleFrom(
+              backgroundColor: turnOn
+                  ? AppColors.successDeep
+                  : AppColors.danger,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(turnOn ? 'Yes, turn on' : 'Yes, turn off'),
           ),
@@ -238,10 +309,18 @@ class CatalogueSwitchesBar extends StatelessWidget {
                 alignment: on ? Alignment.centerRight : Alignment.centerLeft,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: on ? const [Color(0xFF34C77B), Color(0xFF0F8A45)] : const [Color(0xFFF87171), Color(0xFFD92D2D)],
+                    colors: on
+                        ? const [Color(0xFF34C77B), Color(0xFF0F8A45)]
+                        : const [Color(0xFFF87171), Color(0xFFD92D2D)],
                   ),
                   borderRadius: BorderRadius.circular(12),
-                  boxShadow: [BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 6, offset: const Offset(0, 2))],
+                  boxShadow: [
+                    BoxShadow(
+                      color: color.withValues(alpha: 0.35),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
                 child: Container(
                   width: 20,
@@ -249,7 +328,13 @@ class CatalogueSwitchesBar extends StatelessWidget {
                   decoration: const BoxDecoration(
                     color: Colors.white,
                     shape: BoxShape.circle,
-                    boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 3, offset: Offset(0, 1))],
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0x33000000),
+                        blurRadius: 3,
+                        offset: Offset(0, 1),
+                      ),
+                    ],
                   ),
                   child: Icon(icon, size: 13, color: color),
                 ),
@@ -257,8 +342,15 @@ class CatalogueSwitchesBar extends StatelessWidget {
               const SizedBox(height: 3),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(label,
-                    style: const TextStyle(fontSize: 11, height: 1.1, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    height: 1.1,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.slate900,
+                  ),
+                ),
               ),
             ],
           ),
@@ -274,26 +366,63 @@ class TkBottomNav extends StatelessWidget {
   final String currentRoute;
 
   static const _tabs = <_Tab>[
-    _Tab('Dashboard', Icons.home_outlined, Icons.home_outlined, AppRoutes.dashboard, color: AppColors.primary),
-    _Tab('Products', Icons.view_in_ar_outlined, Icons.view_in_ar_outlined, AppRoutes.products, color: Color(0xFF7C3AED)),
-    _Tab('Inventory', Icons.move_to_inbox_outlined, Icons.move_to_inbox_outlined, AppRoutes.inventory, color: Color(0xFF16A34A)),
-    _Tab('Orders', Icons.assignment_outlined, Icons.assignment_outlined, AppRoutes.orders, color: Color(0xFF9333EA), dot: true),
-    _Tab('Notifications', Icons.notifications_none, Icons.notifications_none, AppRoutes.notifications,
-        color: Color(0xFFDB2777), dot: true),
+    _Tab(
+      'Dashboard',
+      Icons.home_outlined,
+      Icons.home_outlined,
+      AppRoutes.dashboard,
+      color: AppColors.primary,
+    ),
+    _Tab(
+      'Products',
+      Icons.view_in_ar_outlined,
+      Icons.view_in_ar_outlined,
+      AppRoutes.products,
+      color: Color(0xFF7C3AED),
+    ),
+    _Tab(
+      'Inventory',
+      Icons.move_to_inbox_outlined,
+      Icons.move_to_inbox_outlined,
+      AppRoutes.inventory,
+      color: Color(0xFF16A34A),
+    ),
+    _Tab(
+      'Orders',
+      Icons.assignment_outlined,
+      Icons.assignment_outlined,
+      AppRoutes.orders,
+      color: Color(0xFF9333EA),
+      dot: true,
+    ),
+    _Tab(
+      'Notifications',
+      Icons.notifications_none,
+      Icons.notifications_none,
+      AppRoutes.notifications,
+      color: Color(0xFFDB2777),
+      dot: true,
+    ),
   ];
 
   /// "More" menu groups, separated by dividers.
   static const List<List<String>> _moreGroups = [
     [AppRoutes.kpi, AppRoutes.attributes, AppRoutes.supplies],
     [AppRoutes.returns, AppRoutes.reviews, AppRoutes.wallet, AppRoutes.bank],
-    [AppRoutes.settings, AppRoutes.support, AppRoutes.documentation, AppRoutes.subUsers],
+    [
+      AppRoutes.settings,
+      AppRoutes.support,
+      AppRoutes.documentation,
+      AppRoutes.subUsers,
+    ],
   ];
 
   @override
   Widget build(BuildContext context) {
     final bottomPad = MediaQuery.of(context).padding.bottom;
 
-    VendorMenuItem byRoute(String r) => vendorMenu.firstWhere((m) => m.route == r);
+    VendorMenuItem byRoute(String r) =>
+        vendorMenu.firstWhere((m) => m.route == r);
 
     final entries = <PopupMenuEntry<String>>[];
     for (var g = 0; g < _moreGroups.length; g++) {
@@ -307,7 +436,11 @@ class TkBottomNav extends StatelessWidget {
             height: 44,
             child: Row(
               children: [
-                IconTile(icon: m.icon, color: active ? AppColors.primary : m.color, size: 32),
+                IconTile(
+                  icon: m.icon,
+                  color: active ? AppColors.primary : m.color,
+                  size: 32,
+                ),
                 const SizedBox(width: 12),
                 Text(
                   m.label,
@@ -332,7 +465,14 @@ class TkBottomNav extends StatelessWidget {
           children: [
             IconTile(icon: Icons.logout, color: AppColors.danger, size: 32),
             SizedBox(width: 12),
-            Text('Logout', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.danger)),
+            Text(
+              'Logout',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.danger,
+              ),
+            ),
           ],
         ),
       ),
@@ -340,7 +480,10 @@ class TkBottomNav extends StatelessWidget {
 
     final count = _tabs.length + 1; // 5 tabs + More
     var selected = _tabs.indexWhere((t) => t.route == currentRoute);
-    if (selected < 0) selected = currentRoute.isNotEmpty ? count - 1 : -1; // a "More" page lights More
+    if (selected < 0)
+      selected = currentRoute.isNotEmpty
+          ? count - 1
+          : -1; // a "More" page lights More
 
     Widget item(int i) {
       final active = selected == i;
@@ -392,7 +535,13 @@ class TkBottomNav extends StatelessWidget {
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: AppColors.borderHeader)),
-        boxShadow: [BoxShadow(color: Color(0x0F0F172A), blurRadius: 12, offset: Offset(0, -2))],
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x0F0F172A),
+            blurRadius: 12,
+            offset: Offset(0, -2),
+          ),
+        ],
       ),
       child: Row(children: [for (var i = 0; i < count; i++) item(i)]),
     );
@@ -400,7 +549,14 @@ class TkBottomNav extends StatelessWidget {
 }
 
 class _Tab {
-  const _Tab(this.label, this.icon, this.activeIcon, this.route, {required this.color, this.dot = false});
+  const _Tab(
+    this.label,
+    this.icon,
+    this.activeIcon,
+    this.route, {
+    required this.color,
+    this.dot = false,
+  });
   final String label;
   final IconData icon;
   final IconData activeIcon;
@@ -466,7 +622,11 @@ class _NavItem extends StatelessWidget {
               child: Text(
                 label,
                 maxLines: 1,
-                style: TextStyle(fontSize: 11, fontWeight: active ? FontWeight.w700 : FontWeight.w500, color: color),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  color: color,
+                ),
               ),
             ),
           ],

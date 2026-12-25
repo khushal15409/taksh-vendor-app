@@ -29,14 +29,23 @@ class TkListBreak extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFFFFEFD2), Colors.white],
+                colors: [Color(0xFFE5F5FC), Colors.white],
               ),
-              boxShadow: [BoxShadow(color: Color(0x2EF49A00), blurRadius: 10, offset: Offset(0, -3))],
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x2EF49A00),
+                  blurRadius: 10,
+                  offset: Offset(0, -3),
+                ),
+              ],
             ),
             child: Container(
               width: 44,
               height: 4,
-              decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
           ),
         ),

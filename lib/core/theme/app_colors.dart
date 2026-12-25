@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// Colours taken from the Taksh vendor web panel (taksh-vendor Tailwind classes).
+/// Shared palette inspired by the supplied Paytm reference screens.
 class AppColors {
   AppColors._();
 
   // Brand
-  static const Color primary = Color(0xFFF49A00);
-  static const Color primaryDark = Color(0xFFDD8B00);
-  static const Color primarySoft = Color(0xFFFFF4E6);
+  static const Color primary = Color(0xFF0877C9);
+  static const Color primaryDark = Color(0xFF075A9B);
+  static const Color primarySoft = Color(0xFFE5F5FC);
 
   // Text
   static const Color text = Color(0xFF232323);
@@ -18,23 +18,22 @@ class AppColors {
   static const Color slate500 = Color(0xFF64748B);
 
   // Surfaces and borders
-  static const Color background = Colors.white; // page background
+  static const Color background = Color(0xFFF3F4F5);
 
   /// The one shadow every card uses, so cards stand out on the white page.
   static const List<BoxShadow> cardShadow = [
-    BoxShadow(color: Color(0x1F0F172A), blurRadius: 16, offset: Offset(0, 4)),
-    BoxShadow(color: Color(0x0F0F172A), blurRadius: 3),
+    BoxShadow(color: Color(0x080F172A), blurRadius: 12, offset: Offset(0, 3)),
   ];
-  static const Color slateBg = Color(0xFFF8FAFC);
+  static const Color slateBg = Color(0xFFF3F4F5);
   static const Color surface = Colors.white;
-  static const Color border = Color(0xFFD1D1D1);
-  static const Color borderSoft = Color(0xFFDBE5EE);
-  static const Color borderHeader = Color(0xFFE8EDF2);
+  static const Color border = Color(0xFFE2E6E9);
+  static const Color borderSoft = Color(0xFFE7EAED);
+  static const Color borderHeader = Color(0xFFDCE6EC);
 
   static const Color successDeep = Color(0xFF16A34A);
 
   // Header / pill borders on the web panel
-  static const Color line = Color(0xFFDBE5EE);
+  static const Color line = Color(0xFFDCE6EC);
 
   // Status
   static const Color success = Color(0xFF10B981);

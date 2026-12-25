@@ -15,12 +15,13 @@ class AppTheme {
       surface: AppColors.surface,
     );
     OutlineInputBorder border(Color c) => OutlineInputBorder(
-          borderRadius: radius10,
-          borderSide: BorderSide(color: c),
-        );
+      borderRadius: radius10,
+      borderSide: BorderSide(color: c),
+    );
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: 'Roboto',
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
       snackBarTheme: SnackBarThemeData(
@@ -44,7 +45,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
         hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
         labelStyle: const TextStyle(color: AppColors.textBody, fontSize: 14),
         enabledBorder: border(AppColors.borderSoft),
@@ -57,8 +61,13 @@ class AppTheme {
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
           minimumSize: const Size(0, 46),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          textStyle: const TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 14.5,
+          ),
           elevation: 0,
         ),
       ),
@@ -67,8 +76,13 @@ class AppTheme {
           foregroundColor: AppColors.slate700,
           minimumSize: const Size(0, 46),
           side: const BorderSide(color: AppColors.line),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          textStyle: const TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 14.5,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -84,7 +98,9 @@ class AppTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.all(Colors.white),
         trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? AppColors.success : AppColors.danger,
+          (s) => s.contains(WidgetState.selected)
+              ? AppColors.success
+              : AppColors.danger,
         ),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),

@@ -22,32 +22,47 @@ class KpiDashboardPage extends StatelessWidget {
       body: CustomScrollView(
         slivers: [
           // Numbers and charts first ...
-          SliverMainAxisGroup(slivers: tkStickySection(
-            name: 'kpi-earned',
-            counts: Padding(padding: _side, child: _earnedGrid(context)),
-            padding: _side,
-            children: [_trend(), const SizedBox(height: 10)],
-          )),
-          SliverMainAxisGroup(slivers: tkStickySection(
-            name: 'kpi-orders',
-            counts: Padding(
+          SliverMainAxisGroup(
+            slivers: tkStickySection(
+              name: 'kpi-earned',
+              counts: Padding(padding: _side, child: _earnedGrid(context)),
               padding: _side,
-              child: Column(children: [
-                _head('Orders', note: '214 this month \u00B7 1,231 all time'),
-                _ordersGrid(context),
-              ]),
+              children: [_trend(), const SizedBox(height: 10)],
             ),
-            padding: _side,
-            children: [_serving(), const SizedBox(height: 10)],
-          )),
+          ),
+          SliverMainAxisGroup(
+            slivers: tkStickySection(
+              name: 'kpi-orders',
+              counts: Padding(
+                padding: _side,
+                child: Column(
+                  children: [
+                    _head(
+                      'Orders',
+                      note: '214 this month \u00B7 1,231 all time',
+                    ),
+                    _ordersGrid(context),
+                  ],
+                ),
+              ),
+              padding: _side,
+              children: [_serving(), const SizedBox(height: 10)],
+            ),
+          ),
           ...tkStickySection(
             name: 'kpi-products',
             counts: Padding(
               padding: _side,
-              child: Column(children: [
-                _head('Products', link: 'See all', onLink: () => context.go(AppRoutes.products)),
-                _productsGrid(),
-              ]),
+              child: Column(
+                children: [
+                  _head(
+                    'Products',
+                    link: 'See all',
+                    onLink: () => context.go(AppRoutes.products),
+                  ),
+                  _productsGrid(),
+                ],
+              ),
             ),
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             // ... then the things to act on.
@@ -55,7 +70,11 @@ class KpiDashboardPage extends StatelessWidget {
               _head('Needs you', note: '${kMockKpiTodo.length} things'),
               _needsYou(context),
               const SizedBox(height: 14),
-              _head('Low stock', link: 'Manage', onLink: () => context.go(AppRoutes.inventory)),
+              _head(
+                'Low stock',
+                link: 'Manage',
+                onLink: () => context.go(AppRoutes.inventory),
+              ),
               _stock(),
             ],
           ),
@@ -64,12 +83,24 @@ class KpiDashboardPage extends StatelessWidget {
     );
   }
 
-  Widget _head(String title, {String? note, String? link, VoidCallback? onLink}) {
+  Widget _head(
+    String title, {
+    String? note,
+    String? link,
+    VoidCallback? onLink,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
-          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: AppColors.slate900,
+            ),
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: note == null
@@ -77,13 +108,26 @@ class KpiDashboardPage extends StatelessWidget {
                 : FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
-                    child: Text(note, style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
+                    child: Text(
+                      note,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.slate500,
+                      ),
+                    ),
                   ),
           ),
           if (link != null)
             InkWell(
               onTap: onLink,
-              child: Text(link, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
+              child: Text(
+                link,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
             ),
         ],
       ),
@@ -108,8 +152,18 @@ class KpiDashboardPage extends StatelessWidget {
     return StatusPillGrid(
       columns: 2,
       labels: const ['Today', 'This month', 'All time', 'Free to withdraw'],
-      icons: const [Icons.today_outlined, Icons.calendar_month_outlined, Icons.savings_outlined, Icons.account_balance_wallet_outlined],
-      colors: const [Color(0xFF2563EB), Color(0xFF9333EA), Color(0xFFF97316), Color(0xFF16A34A)],
+      icons: const [
+        Icons.today_outlined,
+        Icons.calendar_month_outlined,
+        Icons.savings_outlined,
+        Icons.account_balance_wallet_outlined,
+      ],
+      colors: const [
+        Color(0xFF2563EB),
+        Color(0xFF9333EA),
+        Color(0xFFF97316),
+        Color(0xFF16A34A),
+      ],
       counts: [inr(4520), inr(84230), inr(412650), inr(26400)],
       onChanged: (i) {
         if (i == 3) context.go(AppRoutes.wallet);
@@ -131,8 +185,18 @@ class KpiDashboardPage extends StatelessWidget {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Earnings, last 14 days', style: TextStyle(fontSize: 12.5, color: AppColors.slate500)),
-          Text(inr(total), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+          const Text(
+            'Earnings, last 14 days',
+            style: TextStyle(fontSize: 12.5, color: AppColors.slate500),
+          ),
+          Text(
+            inr(total),
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: AppColors.slate900,
+            ),
+          ),
           const SizedBox(height: 10),
           SizedBox(
             height: height,
@@ -143,25 +207,37 @@ class KpiDashboardPage extends StatelessWidget {
                   Expanded(
                     child: Tooltip(
                       triggerMode: TooltipTriggerMode.tap,
-                      message: '${kMockKpiTrendDates[i]}: ${inr(kMockKpiTrend[i])}',
+                      message:
+                          '${kMockKpiTrendDates[i]}: ${inr(kMockKpiTrend[i])}',
                       child: Container(
                         // Transparent fill so the whole column, not just the bar, can be tapped.
                         color: Colors.transparent,
                         alignment: Alignment.bottomCenter,
                         padding: const EdgeInsets.symmetric(horizontal: 2.5),
                         child: Container(
-                          height: (height * kMockKpiTrend[i] / peak).clamp(4.0, height),
+                          height: (height * kMockKpiTrend[i] / peak).clamp(
+                            4.0,
+                            height,
+                          ),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(5),
-                            color: kMockKpiTrend[i] <= 0 ? const Color(0xFFE2E8F0) : null,
+                            color: kMockKpiTrend[i] <= 0
+                                ? const Color(0xFFE2E8F0)
+                                : null,
                             gradient: kMockKpiTrend[i] <= 0
                                 ? null
                                 : LinearGradient(
                                     begin: Alignment.topCenter,
                                     end: Alignment.bottomCenter,
                                     colors: i == kMockKpiTrend.length - 1
-                                        ? const [AppColors.primary, AppColors.primaryDark]
-                                        : const [Color(0xFFFFD08A), AppColors.primary],
+                                        ? const [
+                                            AppColors.primary,
+                                            AppColors.primaryDark,
+                                          ]
+                                        : const [
+                                            Color(0xFFB8DDF3),
+                                            AppColors.primary,
+                                          ],
                                   ),
                           ),
                         ),
@@ -176,7 +252,10 @@ class KpiDashboardPage extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(kMockKpiTrendDates.first, style: axis),
-              Text(kMockKpiTrendDates[kMockKpiTrendDates.length ~/ 2], style: axis),
+              Text(
+                kMockKpiTrendDates[kMockKpiTrendDates.length ~/ 2],
+                style: axis,
+              ),
               Text(kMockKpiTrendDates.last, style: axis),
             ],
           ),
@@ -188,7 +267,14 @@ class KpiDashboardPage extends StatelessWidget {
   Widget _ordersGrid(BuildContext context) {
     return StatusPillGrid(
       columns: 3,
-      labels: const ['Received', 'Accepted', 'Ready to ship', 'On the way', 'Delivered', 'Cancelled'],
+      labels: const [
+        'Received',
+        'Accepted',
+        'Ready to ship',
+        'On the way',
+        'Delivered',
+        'Cancelled',
+      ],
       icons: const [
         Icons.access_time,
         Icons.check_circle_outline,
@@ -231,8 +317,21 @@ class KpiDashboardPage extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('94%', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: AppColors.slate900)),
-                        Text('delivered', style: TextStyle(fontSize: 10.5, color: AppColors.slate500)),
+                        Text(
+                          '94%',
+                          style: TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.slate900,
+                          ),
+                        ),
+                        Text(
+                          'delivered',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: AppColors.slate500,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -249,15 +348,35 @@ class KpiDashboardPage extends StatelessWidget {
                           children: [
                             CircleAvatar(radius: 5, backgroundColor: p.$3),
                             const SizedBox(width: 8),
-                            Expanded(child: Text(p.$1, style: const TextStyle(fontSize: 13, color: AppColors.slate700))),
-                            Text('${p.$2}%',
-                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+                            Expanded(
+                              child: Text(
+                                p.$1,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.slate700,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${p.$2}%',
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.slate900,
+                              ),
+                            ),
                           ],
                         ),
                       ),
                     const Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('of 1,222 finished orders', style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                      child: Text(
+                        'of 1,222 finished orders',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF94A3B8),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -267,8 +386,22 @@ class KpiDashboardPage extends StatelessWidget {
           const Divider(height: 24),
           Row(
             children: [
-              Expanded(child: _fact(Icons.currency_rupee, const Color(0xFF16A34A), inr(337.7), 'per order')),
-              Expanded(child: _fact(Icons.star_rounded, const Color(0xFFF59E0B), '4.6 / 5', '328 reviews')),
+              Expanded(
+                child: _fact(
+                  Icons.currency_rupee,
+                  const Color(0xFF16A34A),
+                  inr(337.7),
+                  'per order',
+                ),
+              ),
+              Expanded(
+                child: _fact(
+                  Icons.star_rounded,
+                  const Color(0xFFF59E0B),
+                  '4.6 / 5',
+                  '328 reviews',
+                ),
+              ),
             ],
           ),
         ],
@@ -286,8 +419,18 @@ class KpiDashboardPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(value, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.slate900)),
-              Text(label, style: const TextStyle(fontSize: 11, color: AppColors.slate500)),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.slate900,
+                ),
+              ),
+              Text(
+                label,
+                style: const TextStyle(fontSize: 11, color: AppColors.slate500),
+              ),
             ],
           ),
         ),
@@ -299,7 +442,11 @@ class KpiDashboardPage extends StatelessWidget {
     return const StatusPillGrid(
       columns: 3,
       labels: ['On sale', 'Switched off', 'Rejected'],
-      icons: [Icons.storefront_outlined, Icons.visibility_off_outlined, Icons.cancel_outlined],
+      icons: [
+        Icons.storefront_outlined,
+        Icons.visibility_off_outlined,
+        Icons.cancel_outlined,
+      ],
       colors: [Color(0xFF16A34A), Color(0xFF64748B), Color(0xFFDC2626)],
       counts: [192, 41, 15],
     );
@@ -307,7 +454,11 @@ class KpiDashboardPage extends StatelessWidget {
 
   /// One compact row per task, most urgent first; the whole row opens the screen it is about.
   Widget _needsYou(BuildContext context) {
-    const tones = <String, Color>{'high': Color(0xFFDC2626), 'medium': Color(0xFFD97706), 'low': Color(0xFF64748B)};
+    const tones = <String, Color>{
+      'high': Color(0xFFDC2626),
+      'medium': Color(0xFFD97706),
+      'low': Color(0xFF64748B),
+    };
     const routes = <String, String>{
       'Review orders': AppRoutes.orders,
       'Update stock': AppRoutes.inventory,
@@ -323,20 +474,37 @@ class KpiDashboardPage extends StatelessWidget {
             for (var i = 0; i < kMockKpiTodo.length; i++) ...[
               if (i > 0) const Divider(height: 1, color: Color(0xFFEDF2F7)),
               InkWell(
-                onTap: () => context.go(routes[kMockKpiTodo[i].action] ?? AppRoutes.orders),
+                onTap: () => context.go(
+                  routes[kMockKpiTodo[i].action] ?? AppRoutes.orders,
+                ),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
                   child: Row(
                     children: [
-                      CircleAvatar(radius: 5, backgroundColor: tones[kMockKpiTodo[i].urgency]),
+                      CircleAvatar(
+                        radius: 5,
+                        backgroundColor: tones[kMockKpiTodo[i].urgency],
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(kMockKpiTodo[i].text, style: const TextStyle(fontSize: 13, color: AppColors.slate900)),
-                            Text(kMockKpiTodo[i].action,
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                            Text(
+                              kMockKpiTodo[i].text,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.slate900,
+                              ),
+                            ),
+                            Text(
+                              kMockKpiTodo[i].action,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -366,15 +534,31 @@ class KpiDashboardPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(r.name,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.slate900)),
-                        Text(r.sku, style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8))),
+                        Text(
+                          r.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.slate900,
+                          ),
+                        ),
+                        Text(
+                          r.sku,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF94A3B8),
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  TkBadge(r.available <= 0 ? 'Out' : '${r.available} left',
-                      color: r.available <= 0 ? const Color(0xFFB91C1C) : const Color(0xFFB45309)),
+                  TkBadge(
+                    r.available <= 0 ? 'Out' : '${r.available} left',
+                    color: r.available <= 0
+                        ? const Color(0xFFB91C1C)
+                        : const Color(0xFFB45309),
+                  ),
                 ],
               ),
             ),
@@ -411,5 +595,6 @@ class _DonutPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DonutPainter oldDelegate) => oldDelegate.parts != parts;
+  bool shouldRepaint(covariant _DonutPainter oldDelegate) =>
+      oldDelegate.parts != parts;
 }

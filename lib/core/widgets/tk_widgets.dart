@@ -24,8 +24,8 @@ class TkCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEDF2F7)),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFF0F2F4)),
         boxShadow: AppColors.cardShadow,
       ),
       child: child,
@@ -34,7 +34,11 @@ class TkCard extends StatelessWidget {
       padding: margin,
       child: onTap == null
           ? card
-          : InkWell(borderRadius: BorderRadius.circular(16), onTap: onTap, child: card),
+          : InkWell(
+              borderRadius: BorderRadius.circular(24),
+              onTap: onTap,
+              child: card,
+            ),
     );
   }
 }
@@ -54,7 +58,11 @@ class TkSectionTitle extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text),
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.text,
+              ),
             ),
           ),
           if (trailing != null) trailing!,
@@ -79,7 +87,14 @@ class TkBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
-      child: Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }
@@ -111,7 +126,9 @@ class TkTabPills extends StatelessWidget {
         child: StatusPillGrid(
           columns: labels.length < 3 ? labels.length : 3,
           labels: labels,
-          icons: icons ?? List<IconData>.filled(labels.length, Icons.label_outline),
+          icons:
+              icons ??
+              List<IconData>.filled(labels.length, Icons.label_outline),
           colors: iconColors,
           counts: counts!,
           selected: selected,
@@ -147,7 +164,11 @@ class TkTabPills extends StatelessWidget {
           children: [
             Text(
               labels[i],
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: on ? Colors.white : AppColors.slate700),
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: on ? Colors.white : AppColors.slate700,
+              ),
             ),
           ],
         ),
@@ -189,7 +210,14 @@ class TkTextField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.slate700)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: AppColors.slate700,
+          ),
+        ),
         const SizedBox(height: 6),
         TextFormField(
           controller: controller,
@@ -232,13 +260,22 @@ class TkDropdown extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.slate700)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: AppColors.slate700,
+          ),
+        ),
         const SizedBox(height: 6),
         DropdownButtonFormField<String>(
           value: value,
           isExpanded: true,
           hint: hint == null ? null : Text(hint!),
-          items: [for (final i in items) DropdownMenuItem(value: i, child: Text(i))],
+          items: [
+            for (final i in items) DropdownMenuItem(value: i, child: Text(i)),
+          ],
           onChanged: onChanged ?? (_) {},
         ),
       ],
@@ -247,7 +284,11 @@ class TkDropdown extends StatelessWidget {
 }
 
 class TkEmptyState extends StatelessWidget {
-  const TkEmptyState({super.key, required this.message, this.icon = Icons.inbox_outlined});
+  const TkEmptyState({
+    super.key,
+    required this.message,
+    this.icon = Icons.inbox_outlined,
+  });
   final String message;
   final IconData icon;
 
@@ -261,7 +302,11 @@ class TkEmptyState extends StatelessWidget {
           children: [
             IconTile(icon: icon, color: AppColors.primary, size: 64),
             const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted)),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.textMuted),
+            ),
           ],
         ),
       ),
@@ -271,7 +316,14 @@ class TkEmptyState extends StatelessWidget {
 
 /// Full-width primary button.
 class TkButton extends StatelessWidget {
-  const TkButton(this.label, {super.key, this.onPressed, this.outlined = false, this.icon, this.danger = false});
+  const TkButton(
+    this.label, {
+    super.key,
+    this.onPressed,
+    this.outlined = false,
+    this.icon,
+    this.danger = false,
+  });
   final String label;
   final VoidCallback? onPressed;
   final bool outlined;
@@ -302,7 +354,9 @@ class TkButton extends StatelessWidget {
     }
     return ElevatedButton(
       onPressed: onPressed ?? () {},
-      style: danger ? ElevatedButton.styleFrom(backgroundColor: AppColors.danger) : null,
+      style: danger
+          ? ElevatedButton.styleFrom(backgroundColor: AppColors.danger)
+          : null,
       child: child,
     );
   }

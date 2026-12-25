@@ -161,7 +161,7 @@ class _BalanceCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFFFAE2B), Color(0xFFE97C00)],
+          colors: [Color(0xFF39A7E4), Color(0xFF075A9B)],
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: AppColors.cardShadow,
