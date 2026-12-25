@@ -18,22 +18,22 @@ class AppColors {
   static const Color slate500 = Color(0xFF64748B);
 
   // Surfaces and borders
-  static const Color background = Color(0xFFF3F4F5);
+  static const Color background = Color(0xFFEAF6FC);
 
   /// The one shadow every card uses, so cards stand out on the white page.
   static const List<BoxShadow> cardShadow = [
-    BoxShadow(color: Color(0x080F172A), blurRadius: 12, offset: Offset(0, 3)),
+    BoxShadow(color: Color(0x12075A9B), blurRadius: 14, offset: Offset(0, 4)),
   ];
-  static const Color slateBg = Color(0xFFF3F4F5);
+  static const Color slateBg = Color(0xFFEAF6FC);
   static const Color surface = Colors.white;
-  static const Color border = Color(0xFFE2E6E9);
-  static const Color borderSoft = Color(0xFFE7EAED);
-  static const Color borderHeader = Color(0xFFDCE6EC);
+  static const Color border = Color(0xFFD7E7F3);
+  static const Color borderSoft = Color(0xFFDCEAF5);
+  static const Color borderHeader = Color(0xFFD2E7F7);
 
   static const Color successDeep = Color(0xFF16A34A);
 
   // Header / pill borders on the web panel
-  static const Color line = Color(0xFFDCE6EC);
+  static const Color line = Color(0xFFD2E7F7);
 
   // Status
   static const Color success = Color(0xFF10B981);

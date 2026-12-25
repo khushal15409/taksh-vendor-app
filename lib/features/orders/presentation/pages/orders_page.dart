@@ -68,9 +68,8 @@ class _OrdersViewState extends State<_OrdersView> {
     super.dispose();
   }
 
-  /// Top: four totals (information only). Then the status filters in their own tinted panel, 4 + 3,
-  /// both rows filling the width. Then the Standard / Quick delivery tabs.
-  Widget _counts(OrdersListState s, OrdersListCubit cubit, int waiting) {
+  /// The earnings card leads, followed by the same status filters and delivery tabs.
+  Widget _counts(OrdersListState s, OrdersListCubit cubit) {
     const icons = <IconData>[
       Icons.apps,
       Icons.access_time,
@@ -98,27 +97,80 @@ class _OrdersViewState extends State<_OrdersView> {
     );
     return Column(
       children: [
-        StatusPillGrid(
-          columns: 4,
-          labels: const ['Shown', 'You get', 'Waiting', 'Delivered'],
-          icons: const [
-            Icons.assignment_outlined,
-            Icons.currency_rupee,
-            Icons.hourglass_empty,
-            Icons.check_circle_outline,
-          ],
-          colors: const [
-            AppColors.orders,
-            Color(0xFF16A34A),
-            Color(0xFFCA8A04),
-            Color(0xFF0D9488),
-          ],
-          counts: [
-            s.total,
-            rupees(s.youGet),
-            waiting,
-            s.counts.of('delivered'),
-          ],
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => context.go(AppRoutes.wallet),
+            borderRadius: BorderRadius.circular(20),
+            child: Ink(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [Color(0xFFE8F6FF), Color(0xFF8BD7F7)],
+                ),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFB8E4FB)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Icon(
+                      Icons.account_balance_wallet_outlined,
+                      color: Colors.white,
+                      size: 27,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'You get',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.slate900,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          rupees(s.youGet),
+                          style: const TextStyle(
+                            fontSize: 22,
+                            height: 1.1,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.slate900,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.chevron_right,
+                      color: AppColors.slate700,
+                      size: 26,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 10),
         Container(
@@ -303,10 +355,6 @@ class _OrdersViewState extends State<_OrdersView> {
       isRoot: true,
       body: BlocBuilder<OrdersListCubit, OrdersListState>(
         builder: (context, s) {
-          final waiting =
-              s.counts.of('received') +
-              s.counts.of('accepted') +
-              s.counts.of('ready');
           return RefreshIndicator(
             onRefresh: cubit.refresh,
             child: TkStickyCountsList(
@@ -315,7 +363,7 @@ class _OrdersViewState extends State<_OrdersView> {
               padding: const EdgeInsets.only(bottom: 16),
               counts: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _counts(s, cubit, waiting),
+                child: _counts(s, cubit),
               ),
               children: [
                 Padding(

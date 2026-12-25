@@ -24,8 +24,8 @@ class TkCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFF0F2F4)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.borderSoft),
         boxShadow: AppColors.cardShadow,
       ),
       child: child,
@@ -35,7 +35,7 @@ class TkCard extends StatelessWidget {
       child: onTap == null
           ? card
           : InkWell(
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(20),
               onTap: onTap,
               child: card,
             ),

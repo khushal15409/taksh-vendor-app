@@ -2,10 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-/// Partition between a screen's count buttons and its search + list: the top of a rounded sheet with
-/// a soft orange glow and a small handle. It reaches both screen edges even inside a padded parent.
+/// Blue sheet handle between a screen's pinned counts and its search + list.
 class TkListBreak extends StatelessWidget {
-  const TkListBreak({super.key});
+  const TkListBreak({
+    super.key,
+    required this.expanded,
+    required this.onToggle,
+    required this.tooltip,
+  });
+
+  final bool expanded;
+  final VoidCallback onToggle;
+  final String tooltip;
 
   static const double _height = 20;
 
@@ -13,17 +21,16 @@ class TkListBreak extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     return Padding(
-      padding: const EdgeInsets.only(top: 12, bottom: 4),
+      padding: const EdgeInsets.only(top: 10, bottom: 4),
       child: SizedBox(
         width: double.infinity,
-        height: _height,
+        height: _height + 8,
         child: OverflowBox(
           maxWidth: width,
           minWidth: width,
           child: Container(
-            height: _height,
-            alignment: Alignment.topCenter,
-            padding: const EdgeInsets.only(top: 7),
+            height: _height + 8,
+            alignment: Alignment.center,
             decoration: const BoxDecoration(
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               gradient: LinearGradient(
@@ -33,18 +40,39 @@ class TkListBreak extends StatelessWidget {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Color(0x2EF49A00),
+                  color: Color(0x12075A9B),
                   blurRadius: 10,
                   offset: Offset(0, -3),
                 ),
               ],
             ),
-            child: Container(
-              width: 44,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(2),
+            child: Tooltip(
+              message: tooltip,
+              child: Semantics(
+                button: true,
+                expanded: expanded,
+                label: tooltip,
+                child: InkWell(
+                  onTap: onToggle,
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    width: 48,
+                    height: 26,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Icon(
+                      expanded
+                          ? Icons.keyboard_arrow_up
+                          : Icons.keyboard_arrow_down,
+                      size: 21,
+                      color: AppColors.primaryDark,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),

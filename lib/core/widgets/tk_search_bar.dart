@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-/// The search row used under the count cards: search box, green filter button and, where a screen
+/// The search row used under the count cards: blue filter button and, where a screen
 /// has a second view, a list / grid button.
 class TkSearchBar extends StatelessWidget {
   const TkSearchBar({
@@ -30,8 +30,10 @@ class TkSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    OutlineInputBorder b(Color c) =>
-        OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c));
+    OutlineInputBorder b(Color c) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: c),
+    );
     return Row(
       children: [
         Expanded(
@@ -47,8 +49,15 @@ class TkSearchBar extends StatelessWidget {
                 fillColor: Colors.white,
                 isDense: true,
                 hintText: hint,
-                hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
-                prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.slate500),
+                hintStyle: const TextStyle(
+                  color: Color(0xFF94A3B8),
+                  fontSize: 13,
+                ),
+                prefixIcon: const Icon(
+                  Icons.search,
+                  size: 20,
+                  color: AppColors.slate500,
+                ),
                 contentPadding: const EdgeInsets.symmetric(vertical: 11),
                 enabledBorder: b(AppColors.line),
                 border: b(AppColors.line),
@@ -61,8 +70,8 @@ class TkSearchBar extends StatelessWidget {
         _button(
           tooltip: 'Filter',
           icon: Icons.filter_alt_outlined,
-          color: AppColors.successDeep,
-          fill: const Color(0xFFEAF8EF),
+          color: AppColors.primary,
+          fill: AppColors.primarySoft,
           onTap: onFilter,
           dot: filterActive,
         ),
@@ -70,7 +79,9 @@ class TkSearchBar extends StatelessWidget {
           const SizedBox(width: 8),
           _button(
             tooltip: gridView! ? 'List view' : 'Grid view',
-            icon: gridView! ? Icons.view_agenda_outlined : Icons.grid_view_rounded,
+            icon: gridView!
+                ? Icons.view_agenda_outlined
+                : Icons.grid_view_rounded,
             color: AppColors.slate700,
             fill: Colors.white,
             onTap: onToggleView!,
@@ -106,7 +117,14 @@ class TkSearchBar extends StatelessWidget {
             children: [
               Icon(icon, size: 22, color: color),
               if (dot)
-                const Positioned(right: 9, top: 9, child: CircleAvatar(radius: 4, backgroundColor: AppColors.primary)),
+                const Positioned(
+                  right: 9,
+                  top: 9,
+                  child: CircleAvatar(
+                    radius: 4,
+                    backgroundColor: AppColors.primary,
+                  ),
+                ),
             ],
           ),
         ),
@@ -116,13 +134,19 @@ class TkSearchBar extends StatelessWidget {
 }
 
 /// Bottom sheet of choices behind the filter button. Returns the tapped index, or null if closed.
-Future<int?> showTkFilterSheet(BuildContext context,
-    {required String title, required List<String> options, int selected = -1}) {
+Future<int?> showTkFilterSheet(
+  BuildContext context, {
+  required String title,
+  required List<String> options,
+  int selected = -1,
+}) {
   return showModalBottomSheet<int>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
     builder: (ctx) => SafeArea(
       child: ListView(
         shrinkWrap: true,
@@ -130,14 +154,28 @@ Future<int?> showTkFilterSheet(BuildContext context,
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
-            child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.slate900)),
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: AppColors.slate900,
+              ),
+            ),
           ),
           for (var i = 0; i < options.length; i++)
             ListTile(
               dense: true,
-              title: Text(options[i],
-                  style: TextStyle(fontSize: 14, fontWeight: i == selected ? FontWeight.w800 : FontWeight.w500)),
-              trailing: i == selected ? const Icon(Icons.check, color: AppColors.primary) : null,
+              title: Text(
+                options[i],
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: i == selected ? FontWeight.w800 : FontWeight.w500,
+                ),
+              ),
+              trailing: i == selected
+                  ? const Icon(Icons.check, color: AppColors.primary)
+                  : null,
               onTap: () => Navigator.pop(ctx, i),
             ),
         ],

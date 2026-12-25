@@ -14,7 +14,6 @@ class NotificationsPage extends StatefulWidget {
 }
 
 class _NotificationsPageState extends State<NotificationsPage> {
-
   late List<VendorNotification> _items;
   int _filter = 0;
   int _order = 0;
@@ -43,15 +42,23 @@ class _NotificationsPageState extends State<NotificationsPage> {
   @override
   Widget build(BuildContext context) {
     final q = _query.trim().toLowerCase();
-    var list = _items.where((n) {
-      if (_filter == 1) return !n.isRead;
-      if (_filter == 2) return n.isRead;
-      return true;
-    }).where((n) => n.title.toLowerCase().contains(q) || n.message.toLowerCase().contains(q)).toList();
+    var list = _items
+        .where((n) {
+          if (_filter == 1) return !n.isRead;
+          if (_filter == 2) return n.isRead;
+          return true;
+        })
+        .where(
+          (n) =>
+              n.title.toLowerCase().contains(q) ||
+              n.message.toLowerCase().contains(q),
+        )
+        .toList();
     if (_order == 1) list = list.reversed.toList();
 
     return TkScaffold(
       title: 'Notifications',
+      subtitle: 'Stay updated with your orders, products and payouts',
       route: AppRoutes.notifications,
       isRoot: true,
       body: TkStickyCountsList(
@@ -62,8 +69,16 @@ class _NotificationsPageState extends State<NotificationsPage> {
           child: StatusPillGrid(
             columns: 3,
             labels: const ['All', 'Unread', 'Read'],
-            icons: const [Icons.notifications_none, Icons.mark_email_unread_outlined, Icons.drafts_outlined],
-            colors: const [Color(0xFF2563EB), Color(0xFFDB2777), Color(0xFF16A34A)],
+            icons: const [
+              Icons.notifications_none,
+              Icons.mark_email_unread_outlined,
+              Icons.drafts_outlined,
+            ],
+            colors: const [
+              Color(0xFF2563EB),
+              Color(0xFFDB2777),
+              Color(0xFF16A34A),
+            ],
             counts: [_items.length, _unread, _items.length - _unread],
             selected: _filter,
             onChanged: (i) => setState(() => _filter = i),
@@ -75,15 +90,22 @@ class _NotificationsPageState extends State<NotificationsPage> {
             onChanged: (v) => setState(() => _query = v),
             filterActive: _order != 0,
             onFilter: () async {
-              final i = await showTkFilterSheet(context,
-                  title: 'Sort', options: const ['Newest first', 'Oldest first'], selected: _order);
+              final i = await showTkFilterSheet(
+                context,
+                title: 'Sort',
+                options: const ['Newest first', 'Oldest first'],
+                selected: _order,
+              );
               if (i != null && mounted) setState(() => _order = i);
             },
           ),
           if (_unread > 0)
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton(onPressed: _markAll, child: const Text('Mark all as read')),
+              child: TextButton(
+                onPressed: _markAll,
+                child: const Text('Mark all as read'),
+              ),
             ),
           if (list.isEmpty) _empty() else for (final n in list) _tile(n),
         ],
@@ -97,10 +119,20 @@ class _NotificationsPageState extends State<NotificationsPage> {
       padding: const EdgeInsets.all(32),
       child: Column(
         children: [
-          const Icon(Icons.notifications_none, size: 48, color: Color(0xFFCBD5E1)),
+          const Icon(
+            Icons.notifications_none,
+            size: 48,
+            color: Color(0xFFCBD5E1),
+          ),
           const SizedBox(height: 14),
-          Text(unreadFilter ? "You're all caught up" : 'No notifications',
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.slate700)),
+          Text(
+            unreadFilter ? "You're all caught up" : 'No notifications',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.slate700,
+            ),
+          ),
         ],
       ),
     );
@@ -108,23 +140,40 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   Widget _tile(VendorNotification n) {
     final unread = !n.isRead;
+    final title = n.title.toLowerCase();
+    final icon = title.contains('order')
+        ? Icons.shopping_bag_outlined
+        : title.contains('product')
+        ? Icons.inventory_2_outlined
+        : title.contains('stock')
+        ? Icons.all_inbox_outlined
+        : title.contains('payout')
+        ? Icons.account_balance_wallet_outlined
+        : title.contains('return')
+        ? Icons.assignment_return_outlined
+        : Icons.star_outline_rounded;
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: unread ? const Color(0x4DF49A00) : const Color(0xFFEDF2F7)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: unread ? const Color(0xFFB9DFFF) : AppColors.borderSoft,
+        ),
         boxShadow: AppColors.cardShadow,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 36,
-            height: 36,
-            decoration: const BoxDecoration(color: Color(0x1AF49A00), shape: BoxShape.circle),
-            child: const Icon(Icons.notifications_none, size: 18, color: AppColors.primary),
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, size: 23, color: AppColors.primary),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -135,30 +184,58 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Text(n.title,
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.slate900)),
+                      child: Text(
+                        n.title,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.slate900,
+                        ),
+                      ),
                     ),
                     if (unread)
                       Container(
                         width: 8,
                         height: 8,
                         margin: const EdgeInsets.only(top: 5),
-                        decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                        decoration: const BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(n.message, style: const TextStyle(fontSize: 12, color: AppColors.slate500, height: 1.4)),
+                Text(
+                  n.message,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.slate700,
+                    height: 1.4,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Text(n.timeAgo, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                    Text(
+                      n.timeAgo,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF94A3B8),
+                      ),
+                    ),
                     if (unread) ...[
                       const SizedBox(width: 12),
                       GestureDetector(
                         onTap: () => _markRead(n.id),
-                        child: const Text('Mark as read',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+                        child: const Text(
+                          'Mark as read',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
                       ),
                     ],
                   ],

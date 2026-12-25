@@ -9,7 +9,12 @@ import 'tk_list_break.dart';
 /// Shown by default. The choice is kept per [name] until the app is closed.
 /// Put it above the scrolling part of a Column, or use [TkStickyCountsList] / [tkStickySection].
 class TkStickyCounts extends StatefulWidget {
-  const TkStickyCounts({super.key, required this.name, required this.child, this.label = 'counts'});
+  const TkStickyCounts({
+    super.key,
+    required this.name,
+    required this.child,
+    this.label = 'counts',
+  });
 
   final String name;
 
@@ -25,7 +30,8 @@ class TkStickyCounts extends StatefulWidget {
   State<TkStickyCounts> createState() => _TkStickyCountsState();
 }
 
-class _TkStickyCountsState extends State<TkStickyCounts> with WidgetsBindingObserver {
+class _TkStickyCountsState extends State<TkStickyCounts>
+    with WidgetsBindingObserver {
   bool _keyboard = false;
 
   @override
@@ -61,7 +67,8 @@ class _TkStickyCountsState extends State<TkStickyCounts> with WidgetsBindingObse
       return;
     }
     setState(() {
-      if (!TkStickyCounts._hidden.remove(widget.name)) TkStickyCounts._hidden.add(widget.name);
+      if (!TkStickyCounts._hidden.remove(widget.name))
+        TkStickyCounts._hidden.add(widget.name);
     });
   }
 
@@ -78,45 +85,11 @@ class _TkStickyCountsState extends State<TkStickyCounts> with WidgetsBindingObse
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOut,
             alignment: Alignment.topCenter,
-            child: open ? SizedBox(width: double.infinity, child: widget.child) : const SizedBox(width: double.infinity),
+            child: open
+                ? SizedBox(width: double.infinity, child: widget.child)
+                : const SizedBox(width: double.infinity),
           ),
-          Stack(
-            alignment: Alignment.bottomRight,
-            children: [
-              const TkListBreak(),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Semantics(
-                  button: true,
-                  expanded: open,
-                  child: Tooltip(
-                    message: tip,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: _toggle,
-                      child: SizedBox(
-                        width: 56,
-                        height: 32,
-                        child: Center(
-                          child: Container(
-                            width: 38,
-                            height: 22,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(11),
-                              border: Border.all(color: AppColors.primary),
-                            ),
-                            child: Icon(open ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                                size: 20, color: AppColors.primaryDark),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          TkListBreak(expanded: open, onToggle: _toggle, tooltip: tip),
         ],
       ),
     );
@@ -133,8 +106,13 @@ List<Widget> tkStickySection({
   EdgeInsets padding = EdgeInsets.zero,
 }) {
   return [
-    PinnedHeaderSliver(child: TkStickyCounts(name: name, child: counts)),
-    SliverPadding(padding: padding, sliver: SliverList.list(children: children)),
+    PinnedHeaderSliver(
+      child: TkStickyCounts(name: name, child: counts),
+    ),
+    SliverPadding(
+      padding: padding,
+      sliver: SliverList.list(children: children),
+    ),
   ];
 }
 
@@ -164,7 +142,12 @@ class TkStickyCountsList extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         if (before.isNotEmpty) SliverList.list(children: before),
-        ...tkStickySection(name: name, counts: counts, children: children, padding: padding),
+        ...tkStickySection(
+          name: name,
+          counts: counts,
+          children: children,
+          padding: padding,
+        ),
       ],
     );
   }
