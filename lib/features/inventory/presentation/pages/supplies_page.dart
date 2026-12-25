@@ -126,9 +126,10 @@ class _SuppliesPageState extends State<SuppliesPage> {
       title: 'Supplies',
       route: AppRoutes.supplies,
       isRoot: true,
-      body: ListView(
+      body: TkStickyCountsList(
+        name: 'supplies',
         padding: const EdgeInsets.only(bottom: 24),
-        children: [
+        counts: Column(children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
@@ -139,7 +140,9 @@ class _SuppliesPageState extends State<SuppliesPage> {
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          if (!stockTab) ...[const SizedBox(height: 8), _stageCounts()],
+        ]),
+        children: [
           if (!stockTab) ..._requestsView(list) else _stockView(),
         ],
       ),
@@ -162,21 +165,23 @@ class _SuppliesPageState extends State<SuppliesPage> {
     );
   }
 
-  List<Widget> _requestsView(List<SupplyRequest> list) {
-    return [
-      TkTabPills(
+  Widget _stageCounts() {
+    return TkTabPills(
         labels: [for (final s in _stages) _stageLabels[s] ?? s],
         selected: _stages.indexOf(stage),
         onChanged: (i) => setState(() => stage = _stages[i]),
         counts: [for (final s in _stages) _count(s)],
         icons: const [Icons.access_time, Icons.check_circle_outline, Icons.cancel_outlined],
         iconColors: const [Color(0xFFD97706), Color(0xFF16A34A), Color(0xFFDC2626)],
-      ),
+      );
+  }
+
+  List<Widget> _requestsView(List<SupplyRequest> list) {
+    return [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: TkButton('New request', icon: Icons.add, onPressed: _openForm),
       ),
-      const TkListBreak(),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: TkSearchBar(

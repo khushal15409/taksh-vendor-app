@@ -54,10 +54,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
       title: 'Notifications',
       route: AppRoutes.notifications,
       isRoot: true,
-      body: ListView(
+      body: TkStickyCountsList(
+        name: 'notifications',
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        children: [
-          StatusPillGrid(
+        counts: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: StatusPillGrid(
             columns: 3,
             labels: const ['All', 'Unread', 'Read'],
             icons: const [Icons.notifications_none, Icons.mark_email_unread_outlined, Icons.drafts_outlined],
@@ -66,8 +68,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
             selected: _filter,
             onChanged: (i) => setState(() => _filter = i),
           ),
-          const SizedBox(height: 8),
-          const TkListBreak(),
+        ),
+        children: [
           TkSearchBar(
             hint: 'Search notifications',
             onChanged: (v) => setState(() => _query = v),

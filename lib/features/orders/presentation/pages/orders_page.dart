@@ -60,8 +60,8 @@ class _OrdersViewState extends State<_OrdersView> {
     super.dispose();
   }
 
-  /// Top: four totals (information only). Then the status filters, 4 + 3, as white round buttons.
-  /// Then the Standard / Quick delivery tabs. The three looks differ so no headings are needed.
+  /// Top: four totals (information only). Then the status filters in their own tinted panel, 4 + 3,
+  /// both rows filling the width. Then the Standard / Quick delivery tabs.
   Widget _counts(OrdersListState s, OrdersListCubit cubit, int waiting) {
     const icons = <IconData>[
       Icons.apps,
@@ -72,30 +72,18 @@ class _OrdersViewState extends State<_OrdersView> {
       Icons.task_alt,
       Icons.cancel_outlined,
     ];
-    const colors = <Color>[
-      Color(0xFF2563EB),
-      Color(0xFFD97706),
-      Color(0xFF16A34A),
-      Color(0xFF9333EA),
-      Color(0xFF0EA5E9),
-      Color(0xFF0D9488),
-      Color(0xFFDC2626),
-    ];
-    Widget filterRow(int from) => Row(
+    Widget filterRow(int from, int to) => Row(
           children: [
-            for (var i = from; i < from + 4; i++) ...[
+            for (var i = from; i < to; i++) ...[
               if (i > from) const SizedBox(width: 6),
               Expanded(
-                child: i < kOrderFilters.length
-                    ? _filterButton(
-                        label: kOrderFilters[i].$2,
-                        count: s.counts.of(kOrderFilters[i].$1),
-                        icon: icons[i],
-                        color: colors[i],
-                        on: s.status == kOrderFilters[i].$1,
-                        onTap: () => cubit.setStatus(kOrderFilters[i].$1),
-                      )
-                    : const SizedBox.shrink(),
+                child: _filterButton(
+                  label: kOrderFilters[i].$2,
+                  count: s.counts.of(kOrderFilters[i].$1),
+                  icon: icons[i],
+                  on: s.status == kOrderFilters[i].$1,
+                  onTap: () => cubit.setStatus(kOrderFilters[i].$1),
+                ),
               ),
             ],
           ],
@@ -110,68 +98,84 @@ class _OrdersViewState extends State<_OrdersView> {
           counts: [s.total, rupees(s.youGet), waiting, s.counts.of('delivered')],
         ),
         const SizedBox(height: 10),
-        filterRow(0),
-        const SizedBox(height: 6),
-        filterRow(4),
-        const SizedBox(height: 8),
         Container(
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0)))),
-          child: Row(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: AppColors.primarySoft,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+          ),
+          child: Column(
             children: [
-              Expanded(
-                child: _deliveryTab('Standard Delivery', s.counts.standard, Icons.local_shipping_outlined, !s.quick,
-                    () => cubit.setQuick(false)),
-              ),
-              Expanded(
-                child: _deliveryTab('Quick Delivery', s.counts.quick, Icons.bolt, s.quick, () => cubit.setQuick(true)),
-              ),
+              filterRow(0, 4),
+              const SizedBox(height: 6),
+              filterRow(4, kOrderFilters.length),
             ],
           ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: _deliveryTab('Standard Delivery', s.counts.standard, Icons.local_shipping_outlined, !s.quick,
+                  () => cubit.setQuick(false)),
+            ),
+            Expanded(
+              child: _deliveryTab('Quick Delivery', s.counts.quick, Icons.bolt, s.quick, () => cubit.setQuick(true)),
+            ),
+          ],
         ),
       ],
     );
   }
 
-  /// A tappable status filter: fully round, white with its icon in colour; solid orange when chosen.
+  /// A tappable status filter: white with an orange icon; solid orange when chosen.
   Widget _filterButton({
     required String label,
     required int count,
     required IconData icon,
-    required Color color,
     required bool on,
     required VoidCallback onTap,
   }) {
     final text = on ? Colors.white : AppColors.slate900;
+    final radius = BorderRadius.circular(11);
     return Semantics(
       selected: on,
       button: true,
       child: Material(
-        color: on ? AppColors.primary : Colors.white,
-        elevation: on ? 3 : 1.5,
-        shadowColor: const Color(0x550F172A),
-        shape: StadiumBorder(side: BorderSide(color: on ? AppColors.primary : const Color(0xFFCBD5E1))),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            height: 40,
+        color: Colors.transparent,
+        child: Ink(
+          height: 44,
+          decoration: BoxDecoration(
+            color: on ? null : Colors.white,
+            gradient: on
+                ? const LinearGradient(
+                    begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFB63D), AppColors.primary])
+                : null,
+            borderRadius: radius,
+            border: Border.all(color: on ? AppColors.primary : AppColors.primary.withValues(alpha: 0.22)),
+          ),
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(icon, size: 13, color: on ? Colors.white : color),
-                        const SizedBox(width: 3),
-                        Text(label, style: TextStyle(fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w700, color: text)),
+                        Icon(icon, size: 15, color: on ? Colors.white : AppColors.primaryDark),
+                        const SizedBox(width: 4),
+                        Text('$count', style: TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w800, color: text)),
                       ],
                     ),
-                  ),
-                  Text('$count', style: TextStyle(fontSize: 13, height: 1.15, fontWeight: FontWeight.w800, color: text)),
-                ],
+                    Text(label, style: TextStyle(fontSize: 11, height: 1.25, fontWeight: FontWeight.w700, color: text)),
+                  ],
+                ),
               ),
             ),
           ),
@@ -221,16 +225,15 @@ class _OrdersViewState extends State<_OrdersView> {
           final waiting = s.counts.of('received') + s.counts.of('accepted') + s.counts.of('ready');
           return RefreshIndicator(
             onRefresh: cubit.refresh,
-            child: ListView(
+            child: TkStickyCountsList(
+              name: 'orders',
               controller: _scroll,
-              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.only(bottom: 16),
+              counts: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _counts(s, cubit, waiting),
+              ),
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: _counts(s, cubit, waiting),
-                ),
-                const TkListBreak(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                   child: TkSearchBar(

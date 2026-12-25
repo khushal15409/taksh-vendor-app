@@ -51,17 +51,19 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           child: const Text('Edit', style: TextStyle(fontWeight: FontWeight.w700)),
         ),
       ],
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _hero(p),
+      body: TkStickyCountsList(
+        name: 'product-detail',
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        before: [
+          Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 0), child: _hero(p)),
           const SizedBox(height: 12),
           if (p.status == ProductStatus.rejected && p.rejectReason != null) ...[
-            _rejectedBanner(p),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _rejectedBanner(p)),
             const SizedBox(height: 12),
           ],
-          _summary(p),
-          const SizedBox(height: 14),
+        ],
+        counts: Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _summary(p)),
+        children: [
           _images(p),
           const SizedBox(height: 14),
           _basicInfo(p),

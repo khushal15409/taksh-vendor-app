@@ -154,10 +154,13 @@ class _DashboardPageState extends State<DashboardPage> {
           // Sticky part: status tabs + search stay put while the orders scroll.
           Container(
             color: AppColors.background,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               children: [
-                StatusPillGrid(
+                TkStickyCounts(
+                  name: 'dashboard',
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: StatusPillGrid(
                   columns: 3,
                   labels: const ['Orders Received', 'Accepted', 'Ready to Ship', 'On the Way', 'Delivered', 'Cancelled'],
                   icons: const [
@@ -180,8 +183,11 @@ class _DashboardPageState extends State<DashboardPage> {
                   selected: _tabs.indexOf(st.tab),
                   onChanged: (i) => _cubit.selectTab(_tabs[i]),
                 ),
-                const TkListBreak(),
-                TkSearchBar(
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: TkSearchBar(
                   controller: _search,
                   hint: 'Search by order number',
                   onChanged: _cubit.search,
@@ -190,6 +196,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     final i = await showTkFilterSheet(context, title: 'Delivery type', options: _kinds, selected: _kind);
                     if (i != null && mounted) setState(() => _kind = i);
                   },
+                ),
                 ),
                 const SizedBox(height: 8),
               ],

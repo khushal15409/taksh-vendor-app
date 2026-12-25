@@ -37,11 +37,11 @@ class _InventoryPageState extends State<InventoryPage> {
       title: 'Inventory Management',
       route: AppRoutes.inventory,
       isRoot: true,
-      body: ListView(
+      body: TkStickyCountsList(
+        name: 'inventory',
         padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          // Count buttons double as the stock filter (first one shows all variants).
-          Padding(
+        // Count buttons double as the stock filter (first one shows all variants).
+        counts: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: StatusPillGrid(
               columns: 2,
@@ -53,7 +53,7 @@ class _InventoryPageState extends State<InventoryPage> {
               onChanged: (i) => setState(() => filter = _filters[i]),
             ),
           ),
-          const TkListBreak(),
+        children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: TkSearchBar(

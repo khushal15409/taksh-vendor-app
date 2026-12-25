@@ -10,34 +10,55 @@ import '../widgets/format.dart';
 class KpiDashboardPage extends StatelessWidget {
   const KpiDashboardPage({super.key});
 
+  static const EdgeInsets _side = EdgeInsets.symmetric(horizontal: 16);
+
   @override
   Widget build(BuildContext context) {
     return TkScaffold(
       title: 'KPI Dashboard',
       route: AppRoutes.kpi,
       isRoot: true,
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        children: [
+      // Each group of counts stays at the top until the next group reaches it.
+      body: CustomScrollView(
+        slivers: [
           // Numbers and charts first ...
-          _earnedGrid(context),
-          const SizedBox(height: 10),
-          _trend(),
-          const SizedBox(height: 10),
-          _head('Orders', note: '214 this month \u00B7 1,231 all time'),
-          _ordersGrid(context),
-          const SizedBox(height: 10),
-          _serving(),
-          const SizedBox(height: 10),
-          _head('Products', link: 'See all', onLink: () => context.go(AppRoutes.products)),
-          _productsGrid(),
-          // ... then the things to act on.
-          const SizedBox(height: 14),
-          _head('Needs you', note: '${kMockKpiTodo.length} things'),
-          _needsYou(context),
-          const SizedBox(height: 14),
-          _head('Low stock', link: 'Manage', onLink: () => context.go(AppRoutes.inventory)),
-          _stock(),
+          SliverMainAxisGroup(slivers: tkStickySection(
+            name: 'kpi-earned',
+            counts: Padding(padding: _side, child: _earnedGrid(context)),
+            padding: _side,
+            children: [_trend(), const SizedBox(height: 10)],
+          )),
+          SliverMainAxisGroup(slivers: tkStickySection(
+            name: 'kpi-orders',
+            counts: Padding(
+              padding: _side,
+              child: Column(children: [
+                _head('Orders', note: '214 this month \u00B7 1,231 all time'),
+                _ordersGrid(context),
+              ]),
+            ),
+            padding: _side,
+            children: [_serving(), const SizedBox(height: 10)],
+          )),
+          ...tkStickySection(
+            name: 'kpi-products',
+            counts: Padding(
+              padding: _side,
+              child: Column(children: [
+                _head('Products', link: 'See all', onLink: () => context.go(AppRoutes.products)),
+                _productsGrid(),
+              ]),
+            ),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            // ... then the things to act on.
+            children: [
+              _head('Needs you', note: '${kMockKpiTodo.length} things'),
+              _needsYou(context),
+              const SizedBox(height: 14),
+              _head('Low stock', link: 'Manage', onLink: () => context.go(AppRoutes.inventory)),
+              _stock(),
+            ],
+          ),
         ],
       ),
     );

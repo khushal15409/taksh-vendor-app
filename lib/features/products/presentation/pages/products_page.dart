@@ -75,10 +75,13 @@ class _ProductsPageState extends State<ProductsPage> {
           // Sticky part: status tabs, search and the filter row stay while the products scroll.
           Container(
             color: AppColors.background,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               children: [
-                StatusPillGrid(
+                TkStickyCounts(
+                  name: 'products',
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: StatusPillGrid(
                   labels: const ['All Products', 'Pending', 'Approved', 'Rejected', 'Standard', '30 min'],
                   icons: const [
                     Icons.inventory_2_outlined,
@@ -118,14 +121,18 @@ class _ProductsPageState extends State<ProductsPage> {
                     }
                   }),
                 ),
-                const TkListBreak(),
-                TkSearchBar(
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: TkSearchBar(
                   hint: 'Search name or SKU',
                   onChanged: (v) => setState(() => _search = v),
                   filterActive: _stock != 0,
                   onFilter: _openFilter,
                   gridView: _grid,
                   onToggleView: () => setState(() => _grid = !_grid),
+                ),
                 ),
                 const SizedBox(height: 8),
               ],

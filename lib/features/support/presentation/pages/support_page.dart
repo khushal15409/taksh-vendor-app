@@ -47,7 +47,9 @@ class _SupportPageState extends State<SupportPage> {
       ),
       body: Column(
         children: [
-          TkTabPills(
+          TkStickyCounts(
+            name: 'support',
+            child: TkTabPills(
             labels: const ['All', 'Open', 'Closed'],
             counts: counts,
             icons: const [Icons.apps, Icons.mark_email_unread_outlined, Icons.check_circle_outline],
@@ -55,7 +57,7 @@ class _SupportPageState extends State<SupportPage> {
             selected: filter,
             onChanged: (i) => setState(() => filter = i),
           ),
-          const TkListBreak(),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: TkSearchBar(

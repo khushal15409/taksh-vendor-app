@@ -34,11 +34,11 @@ class _ReturnsPageState extends State<ReturnsPage> {
       title: 'Return Orders',
       route: AppRoutes.returns,
       isRoot: true,
-      body: ListView(
+      body: TkStickyCountsList(
+        name: 'returns',
         padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          // "On the way" and "Back with you" also switch the list below.
-          Padding(
+        // "On the way" and "Back with you" also switch the list below.
+        counts: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: StatusPillGrid(
               columns: 2,
@@ -52,7 +52,7 @@ class _ReturnsPageState extends State<ReturnsPage> {
               },
             ),
           ),
-          const TkListBreak(),
+        children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: TkSearchBar(

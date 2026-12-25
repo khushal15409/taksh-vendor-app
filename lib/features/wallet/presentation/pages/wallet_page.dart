@@ -76,9 +76,11 @@ class _WalletPageState extends State<WalletPage> {
       title: 'Wallet',
       route: AppRoutes.wallet,
       isRoot: true,
-      body: ListView(
+      body: TkStickyCountsList(
+        name: 'wallet',
         padding: const EdgeInsets.only(bottom: 24),
-        children: [
+        // The balance card scrolls away; the totals and the tabs stay.
+        before: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: _BalanceCard(
@@ -88,6 +90,8 @@ class _WalletPageState extends State<WalletPage> {
               onExcel: () => _snack('Tax summary Excel (demo)'),
             ),
           ),
+        ],
+        counts: Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: StatusPillGrid(
@@ -110,7 +114,8 @@ class _WalletPageState extends State<WalletPage> {
               range = 4;
             }),
           ),
-          const TkListBreak(),
+        ]),
+        children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: TkSearchBar(
