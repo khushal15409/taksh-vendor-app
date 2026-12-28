@@ -35,6 +35,16 @@ class ApiConstants {
   static String orderReady(Object id) => '/vendor/orders/$id/ready-to-ship';
   static String orderLabelLink(Object id) => '/vendor/orders/$id/label-link';
 
+  // Vendor product management (owned products only).
+  static const String products = '/vendor/app/products';
+  static const String productOptions = '/vendor/app/products/options';
+  static const String productBrands = '/vendor/app/products/brands';
+  static String product(Object id) => '/vendor/app/products/$id';
+  static String productToggle(Object id) =>
+      '/vendor/app/products/$id/toggle-status';
+  static String productImage(Object id, Object imageId) =>
+      '/vendor/app/products/$id/images/$imageId';
+
   /// Uploads (photos of papers) can be slow on a mobile connection.
   static const Duration uploadTimeout = Duration(minutes: 3);
 }

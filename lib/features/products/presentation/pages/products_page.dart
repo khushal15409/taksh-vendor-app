@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_routes.dart';
+import '../../../../core/di/injector.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
-import '../../data/mock/product_mock.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/entities/stock_limits.dart';
+import '../../data/repositories/product_repository.dart';
 import '../widgets/stock_dot.dart';
 import '../widgets/price_breakup.dart' show PriceBreakupData, rupee;
 
@@ -18,7 +19,9 @@ class ProductsPage extends StatefulWidget {
 }
 
 class _ProductsPageState extends State<ProductsPage> {
-  late List<Product> _products;
+  List<Product> _products = [];
+  bool _loading = true;
+  String? _loadError;
   final Map<String, bool> _onSale = {};
   int _tab = 0; // 0 all, 1 pending, 2 approved, 3 rejected
   bool _grid = false;
@@ -27,12 +30,35 @@ class _ProductsPageState extends State<ProductsPage> {
   String _search = '';
   StockLimits _limits = const StockLimits();
 
+  ProductRepository get _repository => sl<ProductRepository>();
+
   @override
   void initState() {
     super.initState();
-    _products = List<Product>.of(mockProducts);
-    for (final p in _products) {
-      _onSale[p.id] = p.onSale;
+    _loadProducts();
+  }
+
+  Future<void> _loadProducts() async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    try {
+      final products = await _repository.list();
+      if (!mounted) return;
+      setState(() {
+        _products = products;
+        _onSale
+          ..clear()
+          ..addEntries(products.map((p) => MapEntry(p.id, p.onSale)));
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = '$error';
+        _loading = false;
+      });
     }
   }
 
@@ -156,7 +182,30 @@ class _ProductsPageState extends State<ProductsPage> {
             child: ListView(
               padding: const EdgeInsets.only(bottom: 90),
               children: [
-                if (items.isEmpty)
+                if (_loading)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 60),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_loadError != null && _products.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 32, 16, 0),
+                    child: Column(
+                      children: [
+                        Text(
+                          _loadError!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: AppColors.slate500),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton(
+                          onPressed: _loadProducts,
+                          child: const Text('Try again'),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (items.isEmpty)
                   Padding(
                     padding: _hp,
                     child: TkEmptyState(
@@ -223,13 +272,13 @@ class _ProductsPageState extends State<ProductsPage> {
     final split = PriceBreakupData(mrp: p.minSelling, gstPercent: gst);
     return TkCard(
       padding: const EdgeInsets.all(10),
-      onTap: () => context.push(AppRoutes.productDetailOf(p.id)),
+      onTap: () => _open(AppRoutes.productDetailOf(p.id)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const ProductImagePlaceholder(size: 44),
+              ProductImagePlaceholder(size: 44, url: p.imageUrl),
               const Spacer(),
               StockDot(color: stockColor(p.lowestStock, _limits)),
             ],
@@ -275,7 +324,7 @@ class _ProductsPageState extends State<ProductsPage> {
         color: Colors.transparent,
         child: InkWell(
           customBorder: const CircleBorder(),
-          onTap: () => context.push(AppRoutes.productAdd),
+          onTap: () => _open(AppRoutes.productAdd),
           child: Container(
             width: 42,
             height: 42,
@@ -323,7 +372,7 @@ class _ProductsPageState extends State<ProductsPage> {
         child: Material(
           color: Colors.white,
           child: InkWell(
-            onTap: () => context.push(AppRoutes.productDetailOf(p.id)),
+            onTap: () => _open(AppRoutes.productDetailOf(p.id)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -369,7 +418,7 @@ class _ProductsPageState extends State<ProductsPage> {
                     children: [
                       Row(
                         children: [
-                          const ProductImagePlaceholder(size: 48),
+                          ProductImagePlaceholder(size: 48, url: p.imageUrl),
                           const SizedBox(width: 10),
                           StockDot(color: dot),
                           const SizedBox(width: 8),
@@ -503,14 +552,14 @@ class _ProductsPageState extends State<ProductsPage> {
                             Icons.visibility_outlined,
                             AppColors.slate700,
                             AppColors.line,
-                            () => context.push(AppRoutes.productDetailOf(p.id)),
+                            () => _open(AppRoutes.productDetailOf(p.id)),
                           ),
                           const SizedBox(width: 6),
                           _roundBtn(
                             Icons.edit_outlined,
                             AppColors.slate700,
                             AppColors.line,
-                            () => context.push(AppRoutes.productEditOf(p.id)),
+                            () => _open(AppRoutes.productEditOf(p.id)),
                           ),
                           const SizedBox(width: 6),
                           _roundBtn(
@@ -575,10 +624,7 @@ class _ProductsPageState extends State<ProductsPage> {
               ),
             ),
             const SizedBox(width: 6),
-            TkToggle(
-              value: on,
-              onChanged: (v) => setState(() => _onSale[p.id] = v),
-            ),
+            TkToggle(value: on, onChanged: (v) => _toggleSale(p, v)),
           ],
         );
       case ProductStatus.rejected:
@@ -669,7 +715,7 @@ class _ProductsPageState extends State<ProductsPage> {
           TextButton(
             onPressed: () {
               Navigator.of(ctx).pop();
-              setState(() => _products.removeWhere((x) => x.id == p.id));
+              _deleteProduct(p);
             },
             child: const Text(
               'Delete',
@@ -679,6 +725,42 @@ class _ProductsPageState extends State<ProductsPage> {
         ],
       ),
     );
+  }
+
+  Future<void> _deleteProduct(Product product) async {
+    try {
+      await _repository.delete(product.id);
+      if (!mounted) return;
+      setState(() => _products.removeWhere((item) => item.id == product.id));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Product deleted.')));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+
+  Future<void> _toggleSale(Product product, bool value) async {
+    final before = _onSale[product.id] ?? product.onSale;
+    setState(() => _onSale[product.id] = value);
+    try {
+      final saved = await _repository.toggleStatus(product.id);
+      if (mounted) setState(() => _onSale[product.id] = saved);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _onSale[product.id] = before);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+
+  Future<void> _open(String route) async {
+    await context.push(route);
+    if (mounted) await _loadProducts();
   }
 
   void _openStockLimits() {

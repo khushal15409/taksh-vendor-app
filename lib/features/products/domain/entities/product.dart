@@ -9,6 +9,7 @@ class ProductVariant {
     this.salePrice,
     required this.stock,
     this.active = true,
+    this.attributeIds = const {},
   });
 
   final String sku;
@@ -17,6 +18,7 @@ class ProductVariant {
   final double? salePrice;
   final int stock;
   final bool active;
+  final Map<int, int> attributeIds;
 
   double? get discountPercent {
     final s = salePrice;
@@ -27,6 +29,17 @@ class ProductVariant {
   }
 
   double get sellingPrice => salePrice ?? mrp;
+}
+
+class ProductImageInfo {
+  const ProductImageInfo({
+    required this.id,
+    required this.url,
+    required this.primary,
+  });
+  final String id;
+  final String url;
+  final bool primary;
 }
 
 class ProductReview {
@@ -83,6 +96,10 @@ class Product {
     this.rejections = const [],
     this.reviews = const [],
     this.imageCount = 3,
+    this.imageUrl,
+    this.categoryId,
+    this.brandId,
+    this.images = const [],
     this.origin = 'India',
     this.keywords = const [],
     this.hsnCode = '',
@@ -91,8 +108,11 @@ class Product {
     this.returnDays = 7,
     this.manufacturer = '',
     this.manufacturerAddress = '',
+    this.manufacturerPincode = '',
     this.packer = '',
     this.packerAddress = '',
+    this.packerPincode = '',
+    this.foodType = 'none',
     this.shortDescription = '',
     this.description = '',
     this.approvedBy = '',
@@ -116,6 +136,10 @@ class Product {
   final List<ProductRejection> rejections;
   final List<ProductReview> reviews;
   final int imageCount;
+  final String? imageUrl;
+  final int? categoryId;
+  final int? brandId;
+  final List<ProductImageInfo> images;
   final String origin;
   final List<String> keywords;
   final String hsnCode;
@@ -124,13 +148,117 @@ class Product {
   final int returnDays;
   final String manufacturer;
   final String manufacturerAddress;
+  final String manufacturerPincode;
   final String packer;
   final String packerAddress;
+  final String packerPincode;
+  final String foodType;
   final String shortDescription;
   final String description;
   final String approvedBy;
   final String createdAt;
   final String updatedAt;
+
+  factory Product.fromApi(Map<String, dynamic> json) {
+    double number(dynamic value) =>
+        value is num ? value.toDouble() : double.tryParse('$value') ?? 0;
+    final rawVariants = json['variants'] is List
+        ? json['variants'] as List
+        : const [];
+    final rawImages = json['images'] is List
+        ? json['images'] as List
+        : const [];
+    final category = json['category'];
+    final brand = json['brand'];
+    final status =
+        switch ('${json['status'] ?? json['approval_status'] ?? 'pending'}') {
+          'active' || 'approved' => ProductStatus.active,
+          'rejected' => ProductStatus.rejected,
+          _ => ProductStatus.pending,
+        };
+    return Product(
+      id: '${json['id'] ?? ''}',
+      name: '${json['name'] ?? ''}',
+      slug: '${json['slug'] ?? ''}',
+      status: status,
+      isQuick: json['is_quick'] == true || json['is_express_30'] == true,
+      category: category is Map
+          ? '${category['name'] ?? ''}'
+          : '${category ?? ''}',
+      parentCategory: json['parent_category']?.toString(),
+      brand: brand is Map ? '${brand['name'] ?? ''}' : '${brand ?? ''}',
+      pricingType: '${json['pricing_type'] ?? 'NONE_MRP'}',
+      onSale: json['on_sale'] == true,
+      categoryId: int.tryParse(
+        '${json['category_id'] ?? (category is Map ? category['id'] : '')}',
+      ),
+      brandId: int.tryParse(
+        '${json['brand_id'] ?? (brand is Map ? brand['id'] : '')}',
+      ),
+      variants: [
+        for (final row in rawVariants)
+          if (row is Map)
+            ProductVariant(
+              sku: '${row['sku'] ?? ''}',
+              attributes: {
+                if (row['attributes'] is Map)
+                  for (final attr in (row['attributes'] as Map).values)
+                    if (attr is Map &&
+                        attr['name'] != null &&
+                        attr['value'] != null)
+                      '${attr['name']}': '${attr['value']}',
+              },
+              mrp: number(row['price']),
+              salePrice: row['sale_price'] == null
+                  ? null
+                  : number(row['sale_price']),
+              stock:
+                  (row['stock_qty'] as num?)?.toInt() ??
+                  (row['stock'] as num?)?.toInt() ??
+                  0,
+              active: row['active'] == true || row['status'] == 'active',
+              attributeIds: {
+                if (row['attributes'] is Map)
+                  for (final entry in (row['attributes'] as Map).entries)
+                    if (entry.value is Map && entry.value['value_id'] != null)
+                      int.tryParse('${entry.key}') ?? 0:
+                          int.tryParse('${entry.value['value_id']}') ?? 0,
+              }..removeWhere((key, value) => key == 0 || value == 0),
+            ),
+      ],
+      rejectReason: json['reject_reason']?.toString(),
+      rejectionType: json['rejection_type']?.toString(),
+      imageCount: (json['image_count'] as num?)?.toInt() ?? rawImages.length,
+      imageUrl: json['image']?.toString(),
+      images: [
+        for (final row in rawImages)
+          if (row is Map && row['image_url'] != null)
+            ProductImageInfo(
+              id: '${row['id'] ?? ''}',
+              url: '${row['image_url']}',
+              primary: row['is_primary'] == true,
+            ),
+      ],
+      origin: '${json['country_of_origin'] ?? json['origin'] ?? 'India'}',
+      hsnCode: '${json['hsn_code'] ?? ''}',
+      netWeight: '${json['net_weight'] ?? ''}',
+      gstSlab: json['gst_slab'] == null
+          ? ''
+          : '${number(json['gst_slab']).toStringAsFixed(0)}%',
+      returnDays: (json['return_days'] as num?)?.toInt() ?? 7,
+      manufacturer: '${json['manufacturer_name'] ?? ''}',
+      manufacturerAddress: '${json['manufacturer_address'] ?? ''}',
+      manufacturerPincode: '${json['manufacturer_pincode'] ?? ''}',
+      packer: '${json['packer_name'] ?? ''}',
+      packerAddress: '${json['packer_address'] ?? ''}',
+      packerPincode: '${json['packer_pincode'] ?? ''}',
+      foodType: '${json['food_type'] ?? 'none'}',
+      shortDescription: '${json['short_description'] ?? ''}',
+      description: '${json['description'] ?? ''}',
+      createdAt: '${json['created_at'] ?? ''}',
+      updatedAt: '${json['updated_at'] ?? ''}',
+    );
+  }
 
   int get totalStock => variants.fold<int>(0, (a, v) => a + v.stock);
 

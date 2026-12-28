@@ -29,9 +29,10 @@ class StockDot extends StatelessWidget {
 
 /// Square product image placeholder.
 class ProductImagePlaceholder extends StatelessWidget {
-  const ProductImagePlaceholder({super.key, this.size = 56});
+  const ProductImagePlaceholder({super.key, this.size = 56, this.url});
 
   final double size;
+  final String? url;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +44,22 @@ class ProductImagePlaceholder extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
-      child: Icon(Icons.image_outlined, size: size * 0.45, color: const Color(0xFFCBD5E1)),
+      clipBehavior: Clip.antiAlias,
+      child: url == null || url!.isEmpty
+          ? Icon(
+              Icons.image_outlined,
+              size: size * 0.45,
+              color: const Color(0xFFCBD5E1),
+            )
+          : Image.network(
+              url!,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Icon(
+                Icons.image_outlined,
+                size: size * 0.45,
+                color: const Color(0xFFCBD5E1),
+              ),
+            ),
     );
   }
 }

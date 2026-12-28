@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/auth/di/auth_di.dart';
 import '../../features/auth/di/registration_di.dart';
 import '../../features/dashboard/di/dashboard_di.dart';
+import '../../features/products/data/datasources/product_remote_data_source.dart';
+import '../../features/products/data/repositories/product_repository.dart';
 import '../../features/intro/data/intro_store.dart';
 import '../network/api_client.dart';
 import '../network/session_events.dart';
@@ -17,11 +19,18 @@ final GetIt sl = GetIt.instance;
 Future<void> configureDependencies() async {
   registerSecureStore(sl);
   // Read once at start so the router can tell, without waiting, whether the intro was already seen.
-  sl.registerSingleton<IntroStore>(IntroStore(await SharedPreferences.getInstance()));
+  sl.registerSingleton<IntroStore>(
+    IntroStore(await SharedPreferences.getInstance()),
+  );
   sl.registerLazySingleton(() => SessionEvents());
-  sl.registerLazySingleton(() => ApiClient(secureStore: sl(), sessionEvents: sl()));
+  sl.registerLazySingleton(
+    () => ApiClient(secureStore: sl(), sessionEvents: sl()),
+  );
 
   registerAuth(sl);
   registerRegistration(sl);
   registerDashboard(sl);
+  sl
+    ..registerLazySingleton(() => ProductRemoteDataSource(sl()))
+    ..registerLazySingleton(() => ProductRepository(sl()));
 }

@@ -65,6 +65,16 @@ class ApiClient {
         ),
       );
 
+  Future<Response<dynamic>> put(String path, {Object? data, Duration? timeout}) => _send(
+        () => _dio.put(
+          path,
+          data: data,
+          options: Options(sendTimeout: timeout, receiveTimeout: timeout),
+        ),
+      );
+
+  Future<Response<dynamic>> delete(String path) => _send(() => _dio.delete(path));
+
   Future<Response<dynamic>> _send(Future<Response<dynamic>> Function() call) async {
     try {
       return await call();
