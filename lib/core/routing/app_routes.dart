@@ -43,11 +43,14 @@ class AppRoutes {
 
   static const notifications = '/notifications';
 
+  static String ordersOf(String status) => '/orders?status=$status';
   static String productDetailOf(Object id) => '/products/$id';
   static String productEditOf(Object id) => '/products/$id/edit';
   static String attributeEditOf(Object id) => '/attributes/$id/edit';
   static String orderDetailOf(Object id) => '/orders/$id';
   static String returnDetailOf(Object id) => '/returns/$id';
+  /// Asking for help about one order.
+  static String ticketCreateFor(Object orderId) => '/support/new?order=$orderId';
   static String ticketDetailOf(Object id) => '/support/$id';
   static String subUserEditOf(Object id) => '/sub-users/$id/edit';
 }

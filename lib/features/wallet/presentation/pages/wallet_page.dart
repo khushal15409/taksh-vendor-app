@@ -1,153 +1,375 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/di/injector.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/typedef.dart';
 import '../../../../core/widgets/widgets.dart';
-import '../../data/mock/wallet_mock.dart';
+import '../../../orders/presentation/widgets/money.dart';
+import '../../data/repositories/wallet_repository.dart';
 import '../../domain/entities/wallet_entry.dart';
+import '../bloc/wallet_cubit.dart';
+import '../widgets/wallet_filter_sheet.dart';
+import '../widgets/withdraw_sheet.dart';
 
-String _money(double v) {
-  final fixed = v.toStringAsFixed(2);
-  final parts = fixed.split('.');
-  final digits = parts[0];
-  final buf = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    final fromEnd = digits.length - i;
-    buf.write(digits[i]);
-    if (fromEnd > 1 && (fromEnd == 4 || (fromEnd > 4 && (fromEnd - 4) % 2 == 0))) {
-      buf.write(',');
-    }
-  }
-  return '\u20B9$buf.${parts[1]}';
-}
-
-Color _statusColor(String s) {
-  switch (s) {
-    case 'Paid':
-    case 'Approved':
-      return AppColors.success;
-    case 'Rejected':
-      return AppColors.danger;
-    default:
-      return AppColors.warning;
-  }
-}
-
-class WalletPage extends StatefulWidget {
+/// What the vendor has earned, what has landed and what was taken out: the same page as the vendor
+/// web panel's Wallet, live from the API.
+class WalletPage extends StatelessWidget {
   const WalletPage({super.key});
 
   @override
-  State<WalletPage> createState() => _WalletPageState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => sl<WalletCubit>()..refresh(),
+      child: const _WalletView(),
+    );
+  }
 }
 
-class _WalletPageState extends State<WalletPage> {
-  int tab = 0;
-  int range = 4;
-  String query = '';
+class _WalletView extends StatefulWidget {
+  const _WalletView();
 
-  void _snack(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  @override
+  State<_WalletView> createState() => _WalletViewState();
+}
+
+class _WalletViewState extends State<_WalletView> {
+  static const _tabs = ['pending', 'paid', 'withdrawals'];
+
+  final _scroll = ScrollController();
+  final _search = TextEditingController();
+
+  /// A paper's link is being fetched.
+  bool _opening = false;
+
+  WalletCubit get _cubit => context.read<WalletCubit>();
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 300) _cubit.loadMore();
+    });
   }
 
-  void _openWithdraw() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) => _WithdrawSheet(
-        available: mockWalletSummary.balance,
-        onSend: () {
-          Navigator.of(ctx).pop();
-          _snack('Withdrawal request sent to admin');
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  Future<T?> _sheet<T>(Widget child) => showModalBottomSheet<T>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (_) => child,
+      );
+
+  Future<void> _withdraw(WalletSummary summary) => _sheet<void>(
+        WithdrawSheet(
+          summary: summary,
+          onSend: (amount, note) async {
+            final (ok, message) = await _cubit.withdraw(amount, note);
+            if (!ok) return message;
+            if (mounted) _say(message);
+            return null;
+          },
+        ),
+      );
+
+  Future<void> _openFilters(WalletState s) async {
+    final picked = await _sheet<WalletFilter>(WalletFilterSheet(list: s.list, filter: s.filter));
+    if (picked != null && mounted) await _cubit.apply(picked);
+  }
+
+  /// Papers open in the phone's browser / PDF viewer.
+  Future<void> _open(ResultFuture<String> Function(WalletRepository repo) link) async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    String? error;
+    final url = (await link(sl<WalletRepository>())).fold((f) {
+      error = f.message;
+      return null;
+    }, (url) => url);
+    if (url != null) {
+      try {
+        if (!await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) error = 'Could not open the file.';
+      } catch (_) {
+        error = 'Could not open the file.';
+      }
+    }
+    if (!mounted) return;
+    setState(() => _opening = false);
+    if (error != null) _say(error!);
+  }
+
+  Future<void> _tax(WalletState s, {required bool excel}) async {
+    final months = s.data?.taxMonths ?? const [];
+    if (months.isEmpty) return;
+    final i = await showTkFilterSheet(
+      context,
+      title: 'Monthly tax summary (${excel ? 'Excel' : 'PDF'})',
+      options: [for (final m in months) m.label],
+    );
+    if (i != null) await _open((repo) => repo.taxLink(months[i].value, excel: excel));
+  }
+
+  /// Receipts are per paid order, so this leads to the orders that have one.
+  void _receipts() {
+    _cubit.show(WalletList.orders, range: WalletRange.all);
+    _say('Tap Receipt on the order you need.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TkScaffold(
+      title: 'Wallet',
+      route: AppRoutes.wallet,
+      isRoot: true,
+      body: BlocConsumer<WalletCubit, WalletState>(
+        // Another list or "Clear" drops the search, so the box is emptied too.
+        listenWhen: (a, b) => a.filter != b.filter && b.filter.search.isEmpty,
+        listener: (_, __) => _search.clear(),
+        builder: (context, s) {
+          final sum = s.data?.summary;
+          String money(double? v) => v == null ? '-' : rupees(v);
+          return RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: _cubit.refresh,
+            child: TkStickyCountsList(
+              name: 'wallet',
+              controller: _scroll,
+              padding: const EdgeInsets.only(bottom: 24),
+              // The balance card scrolls away; the totals and the tabs stay.
+              before: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: _BalanceCard(
+                    summary: sum,
+                    onWithdraw: () => _withdraw(sum!),
+                    onReceipt: _receipts,
+                    onPdf: () => _tax(s, excel: false),
+                    onExcel: () => _tax(s, excel: true),
+                  ),
+                ),
+              ],
+              counts: Column(children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  // Each total opens the rows it is made of.
+                  child: StatusPillGrid(
+                    columns: 2,
+                    labels: const ['Pending', 'Withdrawn', 'Waiting', 'Lifetime earned'],
+                    icons: const [Icons.hourglass_empty, Icons.account_balance_outlined, Icons.pending_actions_outlined, Icons.savings_outlined],
+                    colors: const [Color(0xFFF59E0B), Color(0xFF0EA5E9), AppColors.attributes, Color(0xFF16A34A)],
+                    counts: [money(sum?.pending), money(sum?.withdrawn), money(sum?.waiting), money(sum?.lifetime)],
+                    onChanged: (i) => switch (i) {
+                      0 => _cubit.show(WalletList.pending),
+                      1 => _cubit.show(WalletList.withdrawals, range: WalletRange.all),
+                      2 => _cubit.show(WalletList.withdrawals, range: WalletRange.all, status: 'pending'),
+                      _ => _cubit.show(WalletList.orders, range: WalletRange.all),
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TkTabPills(
+                  labels: const ['Pending', 'Paid', 'Withdrawals'],
+                  counts: [for (final t in _tabs) s.data?.counts[t] ?? 0],
+                  icons: const [Icons.hourglass_empty, Icons.check_circle_outline, Icons.account_balance_outlined],
+                  iconColors: const [Color(0xFFD97706), Color(0xFF16A34A), Color(0xFF2563EB)],
+                  selected: _tabs.indexOf(s.list.tab),
+                  onChanged: (i) => _cubit.show(const [WalletList.pending, WalletList.orders, WalletList.withdrawals][i]),
+                ),
+              ]),
+              children: [
+                if (s.list.tab == 'paid') _subTabs(s),
+                _filterRow(s),
+                if (s.list == WalletList.orders && s.data?.companyReady == false) const _CompanyNote(),
+                ..._rows(s),
+              ],
+            ),
+          );
         },
       ),
     );
   }
 
+  Widget _subTabs(WalletState s) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final (list, label) in const [(WalletList.orders, 'Orders'), (WalletList.other, 'Other')])
+                  WalletChip(label: label, selected: s.list == list, onTap: () => _cubit.showSub(list)),
+              ],
+            ),
+            Text(
+              s.list == WalletList.orders ? 'Order money and return charges' : 'Money Taksh added or deducted, claims',
+              style: const TextStyle(fontSize: 12, color: AppColors.slate500),
+            ),
+          ],
+        ),
+      );
+
+  /// Search and the filter button, with what is chosen written under them.
+  Widget _filterRow(WalletState s) {
+    final f = s.filter;
+    final active = s.filtered || f.range != s.list.defaultRange;
+    final chosen = [
+      if (f.range == WalletRange.custom) walletDates(f) else f.range.label,
+      if (f.type != null) walletDeliveryTypes[f.type]!,
+      if (f.status != null) s.list.statuses[f.status]!,
+    ].join(' \u00B7 ');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: Column(
+        children: [
+          if (s.list.hasOrders) ...[
+            TkSearchBar(
+              hint: 'Search order number',
+              controller: _search,
+              onChanged: _cubit.search,
+              filterActive: active,
+              onFilter: () => _openFilters(s),
+            ),
+            const SizedBox(height: 6),
+          ],
+          Row(
+            children: [
+              const Icon(Icons.event_outlined, size: 15, color: AppColors.slate500),
+              const SizedBox(width: 5),
+              Expanded(child: Text(chosen, style: const TextStyle(fontSize: 12.5, color: AppColors.slate700))),
+              if (active) _link('Clear', _cubit.clearFilters),
+              if (!s.list.hasOrders) _link('Filter', () => _openFilters(s)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _link(String text, VoidCallback onTap) => TextButton(
+        onPressed: onTap,
+        style: TextButton.styleFrom(minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 10)),
+        child: Text(text),
+      );
+
+  List<Widget> _rows(WalletState s) {
+    const spinner = Padding(
+      padding: EdgeInsets.symmetric(vertical: 24),
+      child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+    );
+    if (s.loading && s.items.isEmpty) return const [spinner];
+    if (s.error != null) {
+      return [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+          child: Column(
+            children: [
+              Text(s.error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.slate500)),
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: _cubit.refresh, child: const Text('Try again')),
+            ],
+          ),
+        ),
+      ];
+    }
+    if (s.items.isEmpty) return [_empty(s)];
+    final total = s.items.fold<double>(0, (sum, e) => sum + e.amount);
+    return [
+      for (final e in s.items)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: _EntryCard(
+            entry: e,
+            onReceipt: e.receiptOrderId == null || _opening
+                ? null
+                : () => _open((repo) => repo.receiptLink(e.receiptOrderId!)),
+          ),
+        ),
+      if (s.loadingMore)
+        spinner
+      else ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: Text(
+            '${s.items.length} of ${s.data!.total} \u00B7 Total of these ${rupees(total)}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12.5, color: AppColors.slate500),
+          ),
+        ),
+        // A short list cannot scroll, so the next page also has a button.
+        if (s.hasMore) Center(child: TextButton(onPressed: _cubit.loadMore, child: const Text('Load more'))),
+      ],
+    ];
+  }
+
+  Widget _empty(WalletState s) {
+    final when = s.filter.range == WalletRange.today ? 'today' : 'in these dates';
+    final message = s.filtered
+        ? 'Nothing matches these filters.\nRemove a filter or widen the dates.'
+        : switch (s.list) {
+            WalletList.pending =>
+              'Nothing waiting to be paid.\nMoney for an order shows here once you hand it over, with the day it will be paid.',
+            WalletList.orders => 'No payments $when.\nChange the date to see older ones.',
+            WalletList.other => 'No other money $when.\nMoney Taksh adds or deducts by hand shows here.',
+            WalletList.withdrawals =>
+              'No withdrawals $when.\nChange the date to see older requests, or ask to withdraw.',
+          };
+    return Column(
+      children: [
+        const SizedBox(height: 12),
+        TkEmptyState(message: message, icon: Icons.account_balance_wallet_outlined),
+        if (s.filtered)
+          OutlinedButton(onPressed: _cubit.clearFilters, child: const Text('Clear filters'))
+        else if (s.filter.range != WalletRange.all)
+          OutlinedButton(
+            onPressed: () => _cubit.apply(const WalletFilter(range: WalletRange.all)),
+            child: const Text('Show all dates'),
+          ),
+      ],
+    );
+  }
+}
+
+/// The papers lack Taksh's own details for now.
+class _CompanyNote extends StatelessWidget {
+  const _CompanyNote();
+
   @override
   Widget build(BuildContext context) {
-    const s = mockWalletSummary;
-    final q = query.trim().toLowerCase();
-    final entries = mockWalletEntries
-        .where((e) => e.tab == tab && (e.title.toLowerCase().contains(q) || e.subtitle.toLowerCase().contains(q)))
-        .toList();
-    return TkScaffold(
-      title: 'Wallet',
-      route: AppRoutes.wallet,
-      isRoot: true,
-      body: TkStickyCountsList(
-        name: 'wallet',
-        padding: const EdgeInsets.only(bottom: 24),
-        // The balance card scrolls away; the totals and the tabs stay.
-        before: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: _BalanceCard(
-              onWithdraw: _openWithdraw,
-              onReceipt: () => _snack('Receipt downloaded (demo)'),
-              onPdf: () => _snack('Tax summary PDF (demo)'),
-              onExcel: () => _snack('Tax summary Excel (demo)'),
-            ),
-          ),
-        ],
-        counts: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: StatusPillGrid(
-              columns: 2,
-              labels: const ['Pending', 'Withdrawn', 'Waiting', 'Lifetime earned'],
-              icons: const [Icons.hourglass_empty, Icons.account_balance_outlined, Icons.pending_actions_outlined, Icons.savings_outlined],
-              colors: const [Color(0xFFF59E0B), Color(0xFF0EA5E9), AppColors.attributes, Color(0xFF16A34A)],
-              counts: [_money(s.pending), _money(s.withdrawn), _money(s.waiting), _money(s.lifetime)],
-            ),
-          ),
-          const SizedBox(height: 10),
-          TkTabPills(
-            labels: const ['Pending', 'Paid', 'Withdrawals'],
-            counts: [for (var t = 0; t < 3; t++) mockWalletEntries.where((e) => e.tab == t).length],
-            icons: const [Icons.hourglass_empty, Icons.check_circle_outline, Icons.account_balance_outlined],
-            iconColors: const [Color(0xFFD97706), Color(0xFF16A34A), Color(0xFF2563EB)],
-            selected: tab,
-            onChanged: (i) => setState(() {
-              tab = i;
-              range = 4;
-            }),
-          ),
-        ]),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: TkSearchBar(
-              hint: 'Search entries',
-              onChanged: (v) => setState(() => query = v),
-              filterActive: range != 4,
-              onFilter: () async {
-                final i = await showTkFilterSheet(context, title: 'Period', options: walletRanges, selected: range);
-                if (i != null && mounted) setState(() => range = i);
-              },
-            ),
-          ),
-          if (entries.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 24),
-              child: TkEmptyState(message: 'Nothing here for this period', icon: Icons.account_balance_wallet_outlined),
-            )
-          else
-            for (final e in entries)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: _EntryCard(entry: e),
-              ),
-        ],
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFFDE68A)),
+      ),
+      child: const Text(
+        "Taksh's company name and GSTIN are not set yet, so receipts and the tax summary download without them.",
+        style: TextStyle(fontSize: 12, color: Color(0xFF92400E)),
       ),
     );
   }
 }
 
-/// Orange balance card: amount, Withdraw, and the three downloads.
+/// Balance card: what is free to withdraw, Withdraw, and the papers.
 class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.onWithdraw, required this.onReceipt, required this.onPdf, required this.onExcel});
+  const _BalanceCard({required this.summary, required this.onWithdraw, required this.onReceipt, required this.onPdf, required this.onExcel});
+
+  /// Null until the first answer is here.
+  final WalletSummary? summary;
   final VoidCallback onWithdraw;
   final VoidCallback onReceipt;
   final VoidCallback onPdf;
@@ -155,6 +377,10 @@ class _BalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = summary;
+    final waiting = s == null || s.waiting <= 0
+        ? null
+        : '${rupees(s.waiting)} kept aside for ${s.waitingRequests} waiting request${s.waitingRequests == 1 ? '' : 's'}';
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -189,15 +415,16 @@ class _BalanceCard extends StatelessWidget {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: Text(_money(mockWalletSummary.balance),
+                        child: Text(s == null ? '-' : rupees(s.balance),
                             style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white)),
                       ),
                     ),
                     const SizedBox(width: 10),
                     ElevatedButton.icon(
-                      onPressed: onWithdraw,
+                      onPressed: s == null ? null : onWithdraw,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.white,
+                        disabledBackgroundColor: Colors.white70,
                         foregroundColor: const Color(0xFFB45F00),
                         minimumSize: const Size(0, 40),
                         padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -208,7 +435,8 @@ class _BalanceCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                Text('${_money(mockWalletSummary.waiting)} on hold for 1 waiting request',
+                Text(
+                    waiting == null ? 'Free to withdraw' : 'Free to withdraw \u00B7 $waiting',
                     style: const TextStyle(fontSize: 12, color: Colors.white)),
                 const SizedBox(height: 12),
                 Row(
@@ -259,139 +487,84 @@ class _BalanceCard extends StatelessWidget {
   }
 }
 
-/// One entry: coloured arrow, what it is, and the amount with its status.
+/// One row: coloured arrow, what it is, and the amount with its status under it.
 class _EntryCard extends StatelessWidget {
-  const _EntryCard({required this.entry});
+  const _EntryCard({required this.entry, this.onReceipt});
   final WalletEntry entry;
+  final VoidCallback? onReceipt;
+
+  static Color _color(WalletTone tone) => switch (tone) {
+        WalletTone.green => AppColors.success,
+        WalletTone.red => AppColors.danger,
+        WalletTone.amber => AppColors.warning,
+        WalletTone.slate => AppColors.slate500,
+      };
 
   @override
   Widget build(BuildContext context) {
-    final credit = entry.tab != 2;
-    final color = _statusColor(entry.status);
+    final color = _color(entry.tone);
+    final moneyIn = entry.amount >= 0;
+    final order = [
+      if (entry.orderNumber != null) '#${entry.orderNumber}',
+      if (entry.deliveryType != null) entry.deliveryType!,
+    ].join(' \u00B7 ');
+    const small = TextStyle(fontSize: 11.5, color: AppColors.textMuted);
     return TkCard(
       padding: const EdgeInsets.all(12),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             width: 40,
             height: 40,
             decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
-            child: Icon(credit ? Icons.south_west : Icons.north_east, size: 19, color: color),
+            child: Icon(moneyIn ? Icons.south_west : Icons.north_east, size: 19, color: color),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(entry.title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.text)),
-                const SizedBox(height: 2),
-                Text(entry.subtitle, style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
-                const SizedBox(height: 3),
-                Text(entry.date, style: const TextStyle(fontSize: 11, color: AppColors.slate500)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${credit ? '+' : '-'}${_money(entry.amount)}',
-                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: credit ? AppColors.successDeep : AppColors.slate900),
-              ),
-              const SizedBox(height: 6),
-              TkBadge(entry.status, color: color),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _WithdrawSheet extends StatefulWidget {
-  const _WithdrawSheet({required this.available, required this.onSend});
-  final double available;
-  final VoidCallback onSend;
-
-  @override
-  State<_WithdrawSheet> createState() => _WithdrawSheetState();
-}
-
-class _WithdrawSheetState extends State<_WithdrawSheet> {
-  final amountCtrl = TextEditingController();
-  final noteCtrl = TextEditingController();
-
-  @override
-  void dispose() {
-    amountCtrl.dispose();
-    noteCtrl.dispose();
-    super.dispose();
-  }
-
-  void _fill(double pct) {
-    final v = (widget.available * pct).floorToDouble();
-    setState(() => amountCtrl.text = v.toStringAsFixed(2));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bottom = MediaQuery.of(context).viewInsets.bottom;
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottom),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Withdraw money', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-                    const SizedBox(height: 2),
-                    Text('Free to withdraw: ${_money(widget.available)}', style: const TextStyle(fontSize: 13, color: AppColors.slate500)),
+                    Expanded(
+                      child: Text(entry.title,
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.text)),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${moneyIn ? '+' : ''}${rupees(entry.amount)}',
+                      style: TextStyle(
+                          fontSize: 14.5, fontWeight: FontWeight.w800, color: moneyIn ? AppColors.successDeep : AppColors.slate900),
+                    ),
                   ],
                 ),
-              ),
-              IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
-            ],
-          ),
-          const SizedBox(height: 16),
-          TkTextField(
-            label: 'Amount',
-            hint: '0.00',
-            controller: amountCtrl,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            prefixIcon: Icons.currency_rupee,
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final p in const [25, 50, 75, 100])
-                ActionChip(
-                  label: Text(p == 100 ? 'All' : '$p%'),
-                  backgroundColor: const Color(0xFFFFF5E5),
-                  labelStyle: const TextStyle(color: Color(0xFF8A5300), fontWeight: FontWeight.w600),
-                  onPressed: () => _fill(p / 100),
+                const SizedBox(height: 2),
+                if (entry.detail != null) Text(entry.detail!, style: small),
+                if (order.isNotEmpty) Text(order, style: small),
+                Text(entry.when, style: const TextStyle(fontSize: 11, color: AppColors.slate500)),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    TkBadge(entry.badge, color: color),
+                    if (entry.receiptOrderId != null)
+                      TextButton.icon(
+                        onPressed: onReceipt,
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 34),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        icon: const Icon(Icons.receipt_long_outlined, size: 16),
+                        label: const Text('Receipt', style: TextStyle(fontSize: 12.5)),
+                      ),
+                  ],
                 ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          TkTextField(
-            label: 'Note for admin (optional)',
-            hint: 'e.g. Please send to my registered bank account',
-            controller: noteCtrl,
-            maxLines: 2,
-            maxLength: 500,
-          ),
-          const SizedBox(height: 18),
-          SizedBox(width: double.infinity, child: TkButton('Send request', onPressed: widget.onSend)),
-          const SizedBox(height: 10),
-          const Center(
-            child: Text('You ask \u2192 admin checks \u2192 money paid to your bank', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
+              ],
+            ),
           ),
         ],
       ),

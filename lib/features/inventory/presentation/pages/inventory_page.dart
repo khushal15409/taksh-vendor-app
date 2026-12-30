@@ -1,106 +1,168 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/di/injector.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../orders/presentation/widgets/money.dart';
-import '../../data/mock/inventory_mock.dart';
 import '../../domain/entities/inventory_item.dart';
+import '../bloc/inventory_cubit.dart';
 
-const List<String> _filters = ['All', 'In Stock', 'Low Stock', 'Out Of Stock'];
-
-class InventoryPage extends StatefulWidget {
+/// Stock of every variant: the same page as the vendor web panel's Inventory, live from the API.
+class InventoryPage extends StatelessWidget {
   const InventoryPage({super.key});
 
   @override
-  State<InventoryPage> createState() => _InventoryPageState();
-}
-
-class _InventoryPageState extends State<InventoryPage> {
-  String query = '';
-  int sort = 0;
-  String filter = 'All';
-
-  int _countOf(String status) => mockInventory.where((i) => i.status == status).length;
-
-  @override
   Widget build(BuildContext context) {
-    final q = query.trim().toLowerCase();
-    final rows = mockInventory
-        .where((i) => filter == 'All' || i.status == filter)
-        .where((i) => q.isEmpty || i.name.toLowerCase().contains(q) || i.sku.toLowerCase().contains(q))
-        .toList();
-    if (sort != 0) rows.sort((a, b) => sort == 1 ? a.qty.compareTo(b.qty) : b.qty.compareTo(a.qty));
-
-    return TkScaffold(
-      title: 'Inventory Management',
-      route: AppRoutes.inventory,
-      isRoot: true,
-      body: TkStickyCountsList(
-        name: 'inventory',
-        padding: const EdgeInsets.only(bottom: 24),
-        // Count buttons double as the stock filter (first one shows all variants).
-        counts: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: StatusPillGrid(
-              columns: 2,
-              labels: const ['Total Variants', 'In Stock', 'Low Stock', 'Out Of Stock'],
-              icons: const [Icons.widgets_outlined, Icons.check_circle_outline, Icons.warning_amber_rounded, Icons.cancel_outlined],
-              colors: const [AppColors.inventory, Color(0xFF16A34A), Color(0xFFCA8A04), Color(0xFFDC2626)],
-              counts: [mockInventory.length, _countOf('In Stock'), _countOf('Low Stock'), _countOf('Out Of Stock')],
-              selected: _filters.indexOf(filter),
-              onChanged: (i) => setState(() => filter = _filters[i]),
-            ),
-          ),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: TkSearchBar(
-              hint: 'Search by product name or SKU',
-              onChanged: (v) => setState(() => query = v),
-              filterActive: sort != 0,
-              onFilter: () async {
-                final i = await showTkFilterSheet(context,
-                    title: 'Sort stock', options: const ['Default', 'Quantity: low to high', 'Quantity: high to low'], selected: sort);
-                if (i != null && mounted) setState(() => sort = i);
-              },
-            ),
-          ),
-          if (rows.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 24),
-              child: TkEmptyState(message: 'No items found'),
-            )
-          else
-            for (final item in rows)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-                child: _InventoryCard(item: item),
-              ),
-        ],
-      ),
+    return BlocProvider(
+      create: (_) => sl<InventoryCubit>()..refresh(),
+      child: const _InventoryView(),
     );
   }
 }
 
-class _InventoryCard extends StatelessWidget {
-  const _InventoryCard({required this.item});
-  final InventoryItem item;
+class _InventoryView extends StatefulWidget {
+  const _InventoryView();
+
+  @override
+  State<_InventoryView> createState() => _InventoryViewState();
+}
+
+class _InventoryViewState extends State<_InventoryView> {
+  final _scroll = ScrollController();
+
+  /// Same order as the count buttons; null = all variants.
+  static const List<StockStatus?> _filters = [null, ...StockStatus.values];
+
+  InventoryCubit get _cubit => context.read<InventoryCubit>();
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 300) _cubit.loadMore();
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Stock is changed on the product form; the list is loaded again on the way back.
+  Future<void> _updateStock(InventoryItem item) async {
+    await context.push(AppRoutes.productEditOf(item.productId));
+    if (mounted) _cubit.refresh();
+  }
 
   @override
   Widget build(BuildContext context) {
-    Color color;
-    switch (item.status) {
-      case 'In Stock':
-        color = const Color(0xFF16A34A);
-        break;
-      case 'Low Stock':
-        color = const Color(0xFFCA8A04);
-        break;
-      default:
-        color = const Color(0xFFDC2626);
+    return TkScaffold(
+      title: 'Inventory Management',
+      route: AppRoutes.inventory,
+      isRoot: true,
+      body: BlocBuilder<InventoryCubit, InventoryState>(
+        builder: (context, s) => RefreshIndicator(
+          color: AppColors.primary,
+          onRefresh: _cubit.refresh,
+          child: TkStickyCountsList(
+            name: 'inventory',
+            controller: _scroll,
+            padding: const EdgeInsets.only(bottom: 24),
+            // Count buttons double as the stock filter (first one shows all variants).
+            counts: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: StatusPillGrid(
+                columns: 2,
+                labels: const ['Total Variants', 'In Stock', 'Low Stock', 'Out Of Stock'],
+                icons: const [Icons.widgets_outlined, Icons.check_circle_outline, Icons.warning_amber_rounded, Icons.cancel_outlined],
+                colors: const [AppColors.inventory, Color(0xFF16A34A), Color(0xFFCA8A04), Color(0xFFDC2626)],
+                counts: [s.total, for (final status in StockStatus.values) s.counts[status] ?? 0],
+                selected: _filters.indexOf(s.status),
+                onChanged: (i) => _cubit.filter(_filters[i]),
+              ),
+            ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: TkSearchBar(
+                  hint: 'Search by product name or SKU',
+                  onChanged: _cubit.search,
+                  filterActive: s.sort != 0,
+                  onFilter: () async {
+                    final i = await showTkFilterSheet(context,
+                        title: 'Sort stock', options: [for (final o in kInventorySorts) o.$2], selected: s.sort);
+                    if (i != null && mounted) _cubit.sort(i);
+                  },
+                ),
+              ),
+              ..._rows(s),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _rows(InventoryState s) {
+    const spinner = Padding(
+      padding: EdgeInsets.symmetric(vertical: 24),
+      child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+    );
+    if (s.loading && s.items.isEmpty) return const [spinner];
+    if (s.error != null) {
+      return [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+          child: Column(
+            children: [
+              Text(s.error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.slate500)),
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: _cubit.refresh, child: const Text('Try again')),
+            ],
+          ),
+        ),
+      ];
     }
+    if (s.items.isEmpty) {
+      return const [
+        Padding(
+          padding: EdgeInsets.only(top: 24),
+          child: TkEmptyState(message: 'No items found'),
+        ),
+      ];
+    }
+    return [
+      for (final item in s.items)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+          child: _InventoryCard(item: item, onUpdateStock: () => _updateStock(item)),
+        ),
+      if (s.loadingMore)
+        spinner
+      // A short list cannot scroll, so the next page also has a button.
+      else if (s.hasMore)
+        Center(child: TextButton(onPressed: _cubit.loadMore, child: const Text('Load more'))),
+    ];
+  }
+}
+
+class _InventoryCard extends StatelessWidget {
+  const _InventoryCard({required this.item, required this.onUpdateStock});
+  final InventoryItem item;
+  final VoidCallback onUpdateStock;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (item.status) {
+      StockStatus.inStock => const Color(0xFF16A34A),
+      StockStatus.lowStock => const Color(0xFFCA8A04),
+      StockStatus.outOfStock => const Color(0xFFDC2626),
+    };
+    final price = item.price;
     return TkCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -113,7 +175,7 @@ class _InventoryCard extends StatelessWidget {
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slate900)),
               ),
               const SizedBox(width: 8),
-              TkBadge(item.status, color: color),
+              TkBadge(item.status.label, color: color),
             ],
           ),
           const SizedBox(height: 4),
@@ -127,19 +189,23 @@ class _InventoryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text('You get ${rupees(item.youGet)}',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
-          const SizedBox(height: 8),
-          PriceColumns(
-            selling: rupees(item.selling),
-            charge: rupees(item.charge),
-            customerPays: rupees(item.selling + item.charge),
-          ),
+          if (price == null)
+            const Text('No price', style: TextStyle(fontSize: 13, color: AppColors.slate500))
+          else ...[
+            Text('You get ${rupees(price.youGet)}',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.successDeep)),
+            const SizedBox(height: 8),
+            PriceColumns(
+              selling: rupees(price.selling),
+              charge: rupees(price.charge),
+              customerPays: rupees(price.customer),
+            ),
+          ],
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton(
-              onPressed: () => context.push(AppRoutes.productEditOf(item.productId)),
+              onPressed: onUpdateStock,
               child: const Text('Update Stock'),
             ),
           ),

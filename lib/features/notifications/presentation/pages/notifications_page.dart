@@ -1,120 +1,154 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/di/injector.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
-import '../../data/mock/notifications_mock.dart';
 import '../../domain/entities/vendor_notification.dart';
+import '../bloc/notifications_cubit.dart';
 
-class NotificationsPage extends StatefulWidget {
+/// The shop's notifications: the same page as the vendor web panel's Notifications, live from the API.
+class NotificationsPage extends StatelessWidget {
   const NotificationsPage({super.key});
 
   @override
-  State<NotificationsPage> createState() => _NotificationsPageState();
+  Widget build(BuildContext context) {
+    return BlocProvider(create: (_) => sl<NotificationsCubit>()..refresh(), child: const _NotificationsView());
+  }
 }
 
-class _NotificationsPageState extends State<NotificationsPage> {
-  late List<VendorNotification> _items;
-  int _filter = 0;
-  int _order = 0;
-  String _query = '';
+class _NotificationsView extends StatefulWidget {
+  const _NotificationsView();
+
+  @override
+  State<_NotificationsView> createState() => _NotificationsViewState();
+}
+
+class _NotificationsViewState extends State<_NotificationsView> {
+  final _scroll = ScrollController();
+
+  NotificationsCubit get _cubit => context.read<NotificationsCubit>();
 
   @override
   void initState() {
     super.initState();
-    _items = List<VendorNotification>.of(kMockNotifications);
-  }
-
-  int get _unread => _items.where((n) => !n.isRead).length;
-
-  void _markRead(int id) {
-    setState(() {
-      _items = [for (final n in _items) n.id == id ? n.markRead() : n];
-    });
-  }
-
-  void _markAll() {
-    setState(() {
-      _items = [for (final n in _items) n.markRead()];
+    _scroll.addListener(() {
+      if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 300) _cubit.loadMore();
     });
   }
 
   @override
-  Widget build(BuildContext context) {
-    final q = _query.trim().toLowerCase();
-    var list = _items
-        .where((n) {
-          if (_filter == 1) return !n.isRead;
-          if (_filter == 2) return n.isRead;
-          return true;
-        })
-        .where(
-          (n) =>
-              n.title.toLowerCase().contains(q) ||
-              n.message.toLowerCase().contains(q),
-        )
-        .toList();
-    if (_order == 1) list = list.reversed.toList();
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
+  Future<void> _say(Future<String?> action) async {
+    final message = await action;
+    if (message == null || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _pickOrder(NotificationsState s) async {
+    final i = await showTkFilterSheet(
+      context,
+      title: 'Sort',
+      options: const ['Newest first', 'Oldest first'],
+      selected: s.oldestFirst ? 1 : 0,
+    );
+    if (i != null && mounted) _cubit.sort(oldestFirst: i == 1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return TkScaffold(
       title: 'Notifications',
       subtitle: 'Stay updated with your orders, products and payouts',
       route: AppRoutes.notifications,
       isRoot: true,
-      body: TkStickyCountsList(
-        name: 'notifications',
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        counts: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: StatusPillGrid(
-            columns: 3,
-            labels: const ['All', 'Unread', 'Read'],
-            icons: const [
-              Icons.notifications_none,
-              Icons.mark_email_unread_outlined,
-              Icons.drafts_outlined,
-            ],
-            colors: const [
-              Color(0xFF2563EB),
-              Color(0xFFDB2777),
-              Color(0xFF16A34A),
-            ],
-            counts: [_items.length, _unread, _items.length - _unread],
-            selected: _filter,
-            onChanged: (i) => setState(() => _filter = i),
-          ),
-        ),
-        children: [
-          TkSearchBar(
-            hint: 'Search notifications',
-            onChanged: (v) => setState(() => _query = v),
-            filterActive: _order != 0,
-            onFilter: () async {
-              final i = await showTkFilterSheet(
-                context,
-                title: 'Sort',
-                options: const ['Newest first', 'Oldest first'],
-                selected: _order,
-              );
-              if (i != null && mounted) setState(() => _order = i);
-            },
-          ),
-          if (_unread > 0)
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: _markAll,
-                child: const Text('Mark all as read'),
+      body: BlocBuilder<NotificationsCubit, NotificationsState>(
+        builder: (context, s) => RefreshIndicator(
+          color: AppColors.primary,
+          onRefresh: _cubit.refresh,
+          child: TkStickyCountsList(
+            name: 'notifications',
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            counts: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: StatusPillGrid(
+                columns: 3,
+                labels: [for (final f in NotificationFilter.values) f.label],
+                icons: const [
+                  Icons.notifications_none,
+                  Icons.mark_email_unread_outlined,
+                  Icons.drafts_outlined,
+                ],
+                colors: const [
+                  Color(0xFF2563EB),
+                  Color(0xFFDB2777),
+                  Color(0xFF16A34A),
+                ],
+                counts: [for (final f in NotificationFilter.values) s.counts[f] ?? 0],
+                selected: s.filter.index,
+                onChanged: (i) => _cubit.show(NotificationFilter.values[i]),
               ),
             ),
-          if (list.isEmpty) _empty() else for (final n in list) _tile(n),
-        ],
+            children: [
+              TkSearchBar(
+                hint: 'Search notifications',
+                onChanged: _cubit.search,
+                filterActive: s.oldestFirst,
+                onFilter: () => _pickOrder(s),
+              ),
+              if (s.unread > 0)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: s.markingAll ? null : () => _say(_cubit.markAllRead()),
+                    child: const Text('Mark all as read'),
+                  ),
+                )
+              else
+                const SizedBox(height: 12),
+              ..._rows(s),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Widget _empty() {
-    final unreadFilter = _filter == 1;
+  List<Widget> _rows(NotificationsState s) {
+    const spinner = Padding(
+      padding: EdgeInsets.symmetric(vertical: 24),
+      child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+    );
+    if (s.loading && s.items.isEmpty) return const [spinner];
+    final retry = Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: TkLoadOrRetry(error: s.error, onRetry: _cubit.refresh),
+    );
+    if (s.items.isEmpty) return [s.error != null ? retry : _empty(s)];
+    return [
+      for (final n in s.items) _tile(n, busy: s.markingAll || s.busy.contains(n.id)),
+      // What is already on screen stays when the next page or a refresh fails.
+      if (s.error != null)
+        retry
+      else if (s.loadingMore)
+        spinner
+      // A short list cannot scroll, so the next page also has a button.
+      else if (s.hasMore)
+        Center(child: TextButton(onPressed: _cubit.loadMore, child: const Text('Load more'))),
+    ];
+  }
+
+  Widget _empty(NotificationsState s) {
+    final searching = s.query.trim().isNotEmpty;
+    final unreadFilter = !searching && s.filter == NotificationFilter.unread;
     return TkCard(
       padding: const EdgeInsets.all(32),
       child: Column(
@@ -133,12 +167,22 @@ class _NotificationsPageState extends State<NotificationsPage> {
               color: AppColors.slate700,
             ),
           ),
+          const SizedBox(height: 4),
+          Text(
+            searching
+                ? 'Nothing matches your search.'
+                : unreadFilter
+                ? 'No unread notifications right now.'
+                : "We'll let you know when something needs your attention.",
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, color: AppColors.slate500),
+          ),
         ],
       ),
     );
   }
 
-  Widget _tile(VendorNotification n) {
+  Widget _tile(VendorNotification n, {required bool busy}) {
     final unread = !n.isRead;
     final title = n.title.toLowerCase();
     final icon = title.contains('order')
@@ -215,7 +259,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Row(
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       n.timeAgo,
@@ -224,20 +271,19 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         color: Color(0xFF94A3B8),
                       ),
                     ),
-                    if (unread) ...[
-                      const SizedBox(width: 12),
+                    if (unread)
                       GestureDetector(
-                        onTap: () => _markRead(n.id),
-                        child: const Text(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: busy ? null : () => _say(_cubit.markRead(n.id)),
+                        child: Text(
                           'Mark as read',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
+                            color: busy ? AppColors.slate500 : AppColors.primary,
                           ),
                         ),
                       ),
-                    ],
                   ],
                 ),
               ],

@@ -1,3 +1,10 @@
+/// Groups a count the Indian way, e.g. 1204 -> "1,204".
+String grouped(int value) => inr(value, decimals: 0).replaceFirst('\u20B9', '');
+
+/// Drops a needless ".0": 94.0 -> "94", 94.1 -> "94.1".
+String trimmed(double value) =>
+    value == value.roundToDouble() ? value.toStringAsFixed(0) : '$value';
+
 /// Formats [value] as Indian-grouped rupees, e.g. 184500 -> "₹1,84,500.00".
 String inr(num value, {int decimals = 2}) {
   final fixed = value.toStringAsFixed(decimals);

@@ -1,40 +1,73 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/di/injector.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
-import '../../data/mock/support_mock.dart';
+import '../../../auth/domain/entities/registration.dart' show PickedDoc;
+import '../../../auth/presentation/widgets/upload_tile.dart';
 import '../../domain/entities/ticket.dart';
+import '../bloc/ticket_cubit.dart';
+import '../widgets/ticket_status_badge.dart';
 
-class TicketDetailPage extends StatefulWidget {
+/// One ticket: the conversation with Taksh Support, a reply box, and closing it.
+class TicketDetailPage extends StatelessWidget {
   const TicketDetailPage({super.key, required this.ticketId});
-
   final String ticketId;
 
   @override
-  State<TicketDetailPage> createState() => _TicketDetailPageState();
+  Widget build(BuildContext context) {
+    return BlocProvider(create: (_) => sl<TicketCubit>(param1: ticketId)..load(), child: _TicketView(ticketId));
+  }
 }
 
-class _TicketDetailPageState extends State<TicketDetailPage> {
-  final reply = TextEditingController();
-  late List<TicketMessage> messages;
-  late Ticket ticket;
-  bool closed = false;
-  bool attached = false;
+/// Above the reply box, so the vendor can go on writing.
+void _say(BuildContext context, String text) => ScaffoldMessenger.of(context)
+  ..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(
+    content: Text(text),
+    behavior: SnackBarBehavior.floating,
+    margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+  ));
+
+/// Opens an attachment in the phone's browser / viewer.
+Future<void> _openFile(BuildContext context, String url) async {
+  var ok = false;
+  try {
+    ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  } catch (_) {}
+  if (!ok && context.mounted) _say(context, 'Could not open the file.');
+}
+
+class _TicketView extends StatefulWidget {
+  const _TicketView(this.ticketId);
+  final String ticketId;
 
   @override
-  void initState() {
-    super.initState();
-    ticket = mockTickets.firstWhere((t) => t.id == widget.ticketId, orElse: () => mockTickets.first);
-    messages = List<TicketMessage>.from(ticket.messages);
-    closed = ticket.isClosed;
-  }
+  State<_TicketView> createState() => _TicketViewState();
+}
+
+class _TicketViewState extends State<_TicketView> {
+  final _reply = TextEditingController();
+  final _scroll = ScrollController();
+  PickedDoc? _file;
+
+  TicketCubit get _cubit => context.read<TicketCubit>();
 
   @override
   void dispose() {
-    reply.dispose();
+    _reply.dispose();
+    _scroll.dispose();
     super.dispose();
   }
+
+  /// On the newest message, the way a chat should be.
+  void _toNewest() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      });
 
   Future<void> _confirmClose() async {
     final ok = await showDialog<bool>(
@@ -48,110 +81,201 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
         ],
       ),
     );
-    if (ok == true) setState(() => closed = true);
+    if (ok != true || !mounted) return;
+    final (_, message) = await _cubit.closeTicket();
+    if (mounted) _say(context, message);
   }
 
-  void _send() {
-    final text = reply.text.trim();
+  Future<void> _send() async {
+    final text = _reply.text.trim();
     if (text.isEmpty) return;
-    setState(() {
-      messages = [
-        ...messages,
-        TicketMessage(
-          fromVendor: true,
-          sender: 'You',
-          text: text,
-          time: 'Just now',
-          attachmentName: attached ? 'attachment.png' : null,
-        ),
-      ];
-      reply.clear();
-      attached = false;
-    });
+    final (sent, message) = await _cubit.reply(text, _file);
+    if (!mounted) return;
+    if (sent) {
+      _reply.clear();
+      setState(() => _file = null);
+    }
+    _say(context, message);
   }
 
   @override
   Widget build(BuildContext context) {
-    return TkScaffold(
-      title: '#${ticket.number}',
-      route: AppRoutes.support,
-      isRoot: false,
-      actions: [
-        if (!closed)
-          TextButton(
-            onPressed: _confirmClose,
-            child: const Text('Close ticket', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
-          ),
-      ],
-      body: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(ticket.subject, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text)),
-                const SizedBox(height: 6),
-                Row(
+    return BlocConsumer<TicketCubit, TicketState>(
+      listenWhen: (p, c) => (p.detail?.messages.length ?? 0) != (c.detail?.messages.length ?? 0),
+      listener: (_, __) => _toNewest(),
+      builder: (context, s) {
+        final d = s.detail;
+        return TkScaffold(
+          title: 'Ticket #${widget.ticketId}',
+          route: AppRoutes.support,
+          isRoot: false,
+          actions: [
+            if (d != null && !d.ticket.finished)
+              TextButton(
+                onPressed: s.busy ? null : _confirmClose,
+                child: const Text('Close ticket', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
+              ),
+          ],
+          body: d == null
+              ? TkLoadOrRetry(error: s.error, onRetry: _cubit.load)
+              : Column(
                   children: [
-                    TkBadge(closed ? 'Closed' : 'Open', color: closed ? AppColors.slate500 : AppColors.success),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(ticket.category, style: const TextStyle(fontSize: 12, color: AppColors.textMuted))),
+                    _header(d),
+                    Expanded(
+                      child: RefreshIndicator(
+                        color: AppColors.primary,
+                        onRefresh: () async {
+                          final error = await _cubit.load();
+                          if (error != null && context.mounted) _say(context, error);
+                        },
+                        child: SingleChildScrollView(
+                          controller: _scroll,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (d.ticket.order != null) _OrderCard(order: d.ticket.order!),
+                              for (final m in d.messages) _Bubble(message: m),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (d.ticket.finished) _finished() else _replyBox(s.busy),
                   ],
+                ),
+        );
+      },
+    );
+  }
+
+  Widget _header(TicketDetail d) => Container(
+        width: double.infinity,
+        color: Colors.white,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(d.ticket.subject, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text)),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                TicketStatusBadge(d.ticket),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    [if (d.ticket.category.isNotEmpty) d.ticket.category, 'Opened ${d.openedAt}'].join(' \u00b7 '),
+                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  ),
                 ),
               ],
             ),
+          ],
+        ),
+      );
+
+  Widget _finished() => SafeArea(
+        top: false,
+        child: Container(
+          width: double.infinity,
+          color: AppColors.slateBg,
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          child: Column(
+            children: [
+              const Text('This ticket is finished, so you cannot reply on it.',
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: AppColors.slate500)),
+              TextButton(onPressed: () => context.push(AppRoutes.ticketCreate), child: const Text('Raise a new one')),
+            ],
           ),
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: messages.length,
-              itemBuilder: (_, i) => _Bubble(message: messages[i]),
-            ),
-          ),
-          if (closed)
-            Container(
-              width: double.infinity,
-              color: AppColors.slateBg,
-              padding: const EdgeInsets.all(16),
-              child: const Text(
-                'This ticket is closed. You can always raise a new one.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: AppColors.slate500),
-              ),
-            )
-          else
-            SafeArea(
-              top: false,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-                decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: AppColors.borderSoft))),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+        ),
+      );
+
+  Widget _replyBox(bool busy) => SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: AppColors.borderSoft))),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_file != null)
+                Row(
                   children: [
-                    IconButton(
-                      onPressed: () => setState(() => attached = !attached),
-                      icon: Icon(Icons.attach_file, color: attached ? AppColors.primary : AppColors.slate500),
-                    ),
+                    const SizedBox(width: 12),
+                    const Icon(Icons.check_circle, size: 16, color: AppColors.success),
+                    const SizedBox(width: 6),
                     Expanded(
-                      child: TextField(
-                        controller: reply,
-                        minLines: 1,
-                        maxLines: 4,
-                        decoration: const InputDecoration(hintText: 'Write a reply...'),
-                      ),
+                      child: Text(_file!.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5)),
                     ),
-                    IconButton(onPressed: _send, icon: const Icon(Icons.send, color: AppColors.primary)),
+                    IconButton(
+                      tooltip: 'Remove the file',
+                      onPressed: busy ? null : () => setState(() => _file = null),
+                      icon: const Icon(Icons.close, size: 18, color: AppColors.slate500),
+                    ),
+                  ],
+                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  IconButton(
+                    tooltip: 'Add a photo or a PDF',
+                    onPressed: busy ? null : () => pickDocument(context, onPicked: (d) => setState(() => _file = d)),
+                    icon: Icon(Icons.attach_file, color: _file != null ? AppColors.primary : AppColors.slate500),
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: _reply,
+                      minLines: 1,
+                      maxLines: 4,
+                      maxLength: 16000,
+                      readOnly: busy,
+                      decoration: const InputDecoration(hintText: 'Write your reply\u2026', counterText: ''),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Send reply',
+                    onPressed: busy ? null : _send,
+                    icon: busy
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary))
+                        : const Icon(Icons.send, color: AppColors.primary),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+/// The order the ticket is about.
+class _OrderCard extends StatelessWidget {
+  const _OrderCard({required this.order});
+  final TicketOrder order;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: TkCard(
+          onTap: () => context.push(AppRoutes.orderDetailOf(order.id)),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('About this order', style: TextStyle(fontSize: 11, color: AppColors.slate500)),
+                    const SizedBox(height: 2),
+                    Text(order.number, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+                    Text('Placed ${order.placedOn}', style: const TextStyle(fontSize: 12, color: AppColors.slate500)),
                   ],
                 ),
               ),
-            ),
-        ],
-      ),
-    );
-  }
+              const Text('Open order', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primary)),
+            ],
+          ),
+        ),
+      );
 }
 
 class _Bubble extends StatelessWidget {
@@ -160,37 +284,42 @@ class _Bubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mine = message.fromVendor;
+    final m = message;
     return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: m.mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: mine ? AppColors.primarySoft : Colors.white,
+          color: m.mine ? AppColors.primarySoft : Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: mine ? AppColors.primary.withValues(alpha: 0.3) : AppColors.borderSoft),
+          border: Border.all(color: m.mine ? AppColors.primary.withValues(alpha: 0.3) : AppColors.borderSoft),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(message.sender, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.slate500)),
+            Text(m.mine ? 'You' : 'Taksh Support',
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.slate500)),
             const SizedBox(height: 4),
-            Text(message.text, style: const TextStyle(fontSize: 14, color: AppColors.text, height: 1.4)),
-            if (message.attachmentName != null) ...[
-              const SizedBox(height: 8),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.attach_file, size: 14, color: AppColors.info),
-                  const SizedBox(width: 4),
-                  Text(message.attachmentName!, style: const TextStyle(fontSize: 12, color: AppColors.info)),
-                ],
+            Text(m.text, style: const TextStyle(fontSize: 14, color: AppColors.text, height: 1.4)),
+            if (m.attachmentName != null)
+              InkWell(
+                onTap: m.attachmentUrl == null ? null : () => _openFile(context, m.attachmentUrl!),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.attach_file, size: 14, color: AppColors.info),
+                      const SizedBox(width: 4),
+                      Flexible(child: Text(m.attachmentName!, style: const TextStyle(fontSize: 12, color: AppColors.info))),
+                    ],
+                  ),
+                ),
               ),
-            ],
-            const SizedBox(height: 6),
-            Text(message.time, style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
+            const SizedBox(height: 4),
+            Text(m.time, style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
           ],
         ),
       ),

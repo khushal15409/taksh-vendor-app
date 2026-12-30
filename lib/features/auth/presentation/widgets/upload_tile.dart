@@ -40,6 +40,24 @@ class UploadTile extends FormField<List<PickedDoc>> {
         );
 }
 
+/// The same picker without the tile, for a screen with its own button: camera, gallery or file.
+Future<void> pickDocument(
+  BuildContext context, {
+  required ValueChanged<PickedDoc> onPicked,
+  List<String> extensions = const ['jpg', 'jpeg', 'png', 'pdf'],
+  int maxMb = 5,
+}) =>
+    _UploadBody(
+      label: '',
+      docs: const [],
+      extensions: extensions,
+      maxMb: maxMb,
+      required: false,
+      multiple: false,
+      errorText: null,
+      onPicked: (docs) => onPicked(docs.first),
+    )._choose(context);
+
 class _UploadBody extends StatelessWidget {
   const _UploadBody({
     required this.label,

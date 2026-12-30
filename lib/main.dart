@@ -5,8 +5,7 @@ import 'core/di/injector.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
 
-/// Production entry point. Only login talks to the backend so far; the other screens still
-/// read mock data.
+/// Production entry point.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await configureDependencies();

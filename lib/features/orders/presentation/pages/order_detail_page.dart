@@ -353,7 +353,7 @@ class _Actions extends StatelessWidget {
     return Row(
       children: [
         btn('Get help', Icons.help_outline, const Color(0xFFB45309), const Color(0xFFFFF7EA),
-            () => context.push(AppRoutes.ticketCreate)),
+            () => context.push(AppRoutes.ticketCreateFor(order.id))),
         if (order.hasLabel) ...[
           const SizedBox(width: 10),
           btn(

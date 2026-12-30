@@ -89,7 +89,10 @@ class AppRouter {
       ),
       GoRoute(path: AppRoutes.inventory, builder: (_, __) => const InventoryPage()),
       GoRoute(path: AppRoutes.supplies, builder: (_, __) => const SuppliesPage()),
-      GoRoute(path: AppRoutes.orders, builder: (_, __) => const OrdersPage()),
+      GoRoute(
+        path: AppRoutes.orders,
+        builder: (_, s) => OrdersPage(initialStatus: s.uri.queryParameters['status']),
+      ),
       GoRoute(
         path: AppRoutes.orderDetail,
         builder: (_, s) => OrderDetailPage(orderId: s.pathParameters['id']!),
@@ -104,7 +107,10 @@ class AppRouter {
       GoRoute(path: AppRoutes.bank, builder: (_, __) => const BankDetailsPage()),
       GoRoute(path: AppRoutes.settings, builder: (_, __) => const SettingsPage()),
       GoRoute(path: AppRoutes.support, builder: (_, __) => const SupportPage()),
-      GoRoute(path: AppRoutes.ticketCreate, builder: (_, __) => const TicketCreatePage()),
+      GoRoute(
+        path: AppRoutes.ticketCreate,
+        builder: (_, s) => TicketCreatePage(orderId: s.uri.queryParameters['order']),
+      ),
       GoRoute(
         path: AppRoutes.ticketDetail,
         builder: (_, s) => TicketDetailPage(ticketId: s.pathParameters['id']!),

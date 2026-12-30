@@ -64,37 +64,6 @@ Future<void> showReadyToShipSheet(BuildContext context, VendorOrder order, Value
   );
 }
 
-/// "Get help" sheet used by the card button.
-Future<void> showOrderHelpSheet(BuildContext context, VendorOrder order) {
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-    builder: (ctx) => Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Help with ${order.number}',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-          const SizedBox(height: 12),
-          for (final t in const ['Delivery partner has not arrived', 'Customer is not reachable', 'Wrong item in the order', 'Something else'])
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(t, style: const TextStyle(fontSize: 14)),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.of(ctx).pop();
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Support request created.')));
-              },
-            ),
-        ],
-      ),
-    ),
-  );
-}
-
 class _SheetHeader extends StatelessWidget {
   const _SheetHeader(this.title, {this.subtitle});
   final String title;

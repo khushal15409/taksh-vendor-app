@@ -11,11 +11,15 @@ class PriceSplit extends StatelessWidget {
     required this.youGet,
     required this.selling,
     required this.charge,
+    this.customer,
   });
 
   final double youGet;
   final double selling;
   final double charge;
+
+  /// What the customer paid, when the server says it; otherwise selling + charge.
+  final double? customer;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +42,7 @@ class PriceSplit extends StatelessWidget {
               TextSpan(text: rupees(charge), style: strong),
               const TextSpan(text: ' = Customer pays '),
               TextSpan(
-                text: rupees(selling + charge),
+                text: rupees(customer ?? selling + charge),
                 style: const TextStyle(color: AppColors.slate700, fontWeight: FontWeight.w600),
               ),
             ],

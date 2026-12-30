@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_event.dart';
+import '../../features/notifications/presentation/widgets/unread_count.dart';
+import '../di/injector.dart';
 import '../routing/app_routes.dart';
 import '../theme/app_colors.dart';
 import 'menu_items.dart';
@@ -401,7 +403,6 @@ class TkBottomNav extends StatelessWidget {
       Icons.notifications_none,
       AppRoutes.notifications,
       color: Color(0xFFDB2777),
-      dot: true,
     ),
   ];
 
@@ -421,13 +422,20 @@ class TkBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomPad = MediaQuery.of(context).padding.bottom;
 
+    // A staff login sees only the sections it was given.
+    final session = sl.isRegistered<AuthBloc>() ? sl<AuthBloc>().state.session : null;
+    final tabs = [for (final t in _tabs) if (menuShows(t.route, session)) t];
+    final moreGroups = [
+      for (final g in _moreGroups) [for (final r in g) if (menuShows(r, session)) r],
+    ].where((g) => g.isNotEmpty).toList();
+
     VendorMenuItem byRoute(String r) =>
         vendorMenu.firstWhere((m) => m.route == r);
 
     final entries = <PopupMenuEntry<String>>[];
-    for (var g = 0; g < _moreGroups.length; g++) {
+    for (var g = 0; g < moreGroups.length; g++) {
       if (g > 0) entries.add(const PopupMenuDivider(height: 8));
-      for (final r in _moreGroups[g]) {
+      for (final r in moreGroups[g]) {
         final m = byRoute(r);
         final active = currentRoute == r;
         entries.add(
@@ -442,12 +450,14 @@ class TkBottomNav extends StatelessWidget {
                   size: 32,
                 ),
                 const SizedBox(width: 12),
-                Text(
-                  m.label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                    color: active ? AppColors.primary : AppColors.slate900,
+                Flexible(
+                  child: Text(
+                    m.label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                      color: active ? AppColors.primary : AppColors.slate900,
+                    ),
                   ),
                 ),
               ],
@@ -478,8 +488,8 @@ class TkBottomNav extends StatelessWidget {
       ),
     );
 
-    final count = _tabs.length + 1; // 5 tabs + More
-    var selected = _tabs.indexWhere((t) => t.route == currentRoute);
+    final count = tabs.length + 1; // up to 5 tabs + More
+    var selected = tabs.indexWhere((t) => t.route == currentRoute);
     if (selected < 0)
       selected = currentRoute.isNotEmpty
           ? count - 1
@@ -488,19 +498,21 @@ class TkBottomNav extends StatelessWidget {
     Widget item(int i) {
       final active = selected == i;
       final more = i == count - 1;
-      final tab = more ? null : _tabs[i];
-      final child = _NavItem(
+      final tab = more ? null : tabs[i];
+      Widget navItem(int unread) => _NavItem(
         label: more ? 'More' : tab!.label,
         icon: more ? Icons.more_horiz : (active ? tab!.activeIcon : tab!.icon),
         color: more ? AppColors.slate500 : tab!.color,
         active: active,
         dot: more ? false : tab!.dot,
+        count: unread,
         onTap: more
             ? null
             : () {
                 if (currentRoute != tab!.route) context.go(tab.route);
               },
       );
+      final child = tab?.route == AppRoutes.notifications ? UnreadCount(builder: navItem) : navItem(0);
       if (!more) return Expanded(child: child);
       return Expanded(
         child: PopupMenuButton<String>(
@@ -573,12 +585,16 @@ class _NavItem extends StatelessWidget {
     required this.active,
     required this.onTap,
     this.dot = false,
+    this.count = 0,
   });
   final String label;
   final IconData icon;
   final Color color;
   final bool active;
   final bool dot;
+
+  /// A number on the icon, as on the web panel's bell; none when 0.
+  final int count;
   final VoidCallback? onTap;
 
   @override
@@ -600,6 +616,31 @@ class _NavItem extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 Icon(icon, size: 24, color: color),
+                if (count > 0)
+                  Positioned(
+                    left: 12,
+                    top: -6,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 16),
+                      height: 16,
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.danger,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        count > 9 ? '9+' : '$count',
+                        textScaler: TextScaler.noScaling,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          height: 1,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
                 if (dot)
                   Positioned(
                     right: -2,

@@ -1,17 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../auth/domain/entities/registration.dart';
+import '../../../auth/presentation/widgets/upload_tile.dart';
 import '../../domain/entities/supply.dart';
-
-/// Result of the sheet: the lines plus the chosen payment slip name (if any).
-class NewSupplyRequestResult {
-  const NewSupplyRequestResult(this.lines, this.total, this.slipName);
-  final List<SupplyLine> lines;
-  final double total;
-  final String? slipName;
-}
 
 class _LineControllers {
   final TextEditingController item = TextEditingController();
@@ -29,7 +23,10 @@ class _LineControllers {
 
 /// "Ask for supplies" form (web: inventory-requests/index, sp-lines).
 class NewSupplyRequestSheet extends StatefulWidget {
-  const NewSupplyRequestSheet({super.key});
+  const NewSupplyRequestSheet({super.key, required this.onSend});
+
+  /// Sends the request: null when it went through (the sheet closes), else what went wrong.
+  final Future<String?> Function(List<NewSupplyLine> lines, String? slipPath) onSend;
 
   @override
   State<NewSupplyRequestSheet> createState() => _NewSupplyRequestSheetState();
@@ -38,8 +35,9 @@ class NewSupplyRequestSheet extends StatefulWidget {
 class _NewSupplyRequestSheetState extends State<NewSupplyRequestSheet> {
   final _formKey = GlobalKey<FormState>();
   final List<_LineControllers> _lines = [_LineControllers()];
-  final ImagePicker _picker = ImagePicker();
-  String? _slipName;
+  List<PickedDoc> _slip = const [];
+  bool _sending = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -47,15 +45,6 @@ class _NewSupplyRequestSheetState extends State<NewSupplyRequestSheet> {
       l.dispose();
     }
     super.dispose();
-  }
-
-  Future<void> _pickSlip() async {
-    try {
-      final file = await _picker.pickImage(source: ImageSource.gallery);
-      if (file != null && mounted) setState(() => _slipName = file.name);
-    } catch (_) {
-      // Picker not available (UI-only build); ignore.
-    }
   }
 
   String? _required(String? v) => (v == null || v.trim().isEmpty) ? 'Required' : null;
@@ -70,17 +59,30 @@ class _NewSupplyRequestSheetState extends State<NewSupplyRequestSheet> {
     return (n == null || n < 0) ? 'Min 0' : null;
   }
 
-  void _submit() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    final lines = <SupplyLine>[];
-    var total = 0.0;
-    for (final l in _lines) {
-      final qty = int.tryParse(l.qty.text.trim()) ?? 1;
-      final rate = double.tryParse(l.rate.text.trim()) ?? 0;
-      total += qty * rate;
-      lines.add(SupplyLine(item: l.item.text.trim(), qty: qty));
+  Future<void> _submit() async {
+    if (_sending || !(_formKey.currentState?.validate() ?? false)) return;
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    final error = await widget.onSend([
+      for (final l in _lines)
+        NewSupplyLine(
+          item: l.item.text.trim(),
+          qty: int.parse(l.qty.text.trim()),
+          rate: double.parse(l.rate.text.trim()),
+          description: l.description.text.trim(),
+        ),
+    ], _slip.isEmpty ? null : _slip.first.path);
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() {
+        _sending = false;
+        _error = error;
+      });
     }
-    Navigator.of(context).pop(NewSupplyRequestResult(lines, total, _slipName));
   }
 
   @override
@@ -114,41 +116,20 @@ class _NewSupplyRequestSheetState extends State<NewSupplyRequestSheet> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Text('Payment slip (if you have one)',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.slate700)),
-                const SizedBox(height: 6),
-                InkWell(
-                  onTap: _pickSlip,
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.attach_file, size: 18, color: AppColors.slate500),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _slipName ?? 'Choose file (PDF, PNG, JPG)',
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: _slipName == null ? AppColors.slate500 : AppColors.slate900,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                UploadTile(
+                  label: 'Payment slip (if you have one)',
+                  value: _slip,
+                  maxMb: 10,
+                  onChanged: (docs) => setState(() => _slip = docs),
                 ),
-                const SizedBox(height: 18),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(_error!, style: const TextStyle(fontSize: 13, color: AppColors.danger)),
+                  ),
                 SizedBox(
                   width: double.infinity,
-                  child: TkButton('Send request', onPressed: _submit),
+                  child: TkButton(_sending ? 'Sending...' : 'Send request', onPressed: _submit),
                 ),
               ],
             ),
@@ -188,6 +169,7 @@ class _NewSupplyRequestSheetState extends State<NewSupplyRequestSheet> {
           const SizedBox(height: 8),
           TextFormField(
             controller: l.item,
+            inputFormatters: [LengthLimitingTextInputFormatter(100)],
             validator: _required,
             decoration: const InputDecoration(labelText: 'Item', hintText: 'Bag seal'),
           ),
@@ -216,6 +198,7 @@ class _NewSupplyRequestSheetState extends State<NewSupplyRequestSheet> {
           const SizedBox(height: 10),
           TextFormField(
             controller: l.description,
+            inputFormatters: [LengthLimitingTextInputFormatter(500)],
             validator: _required,
             decoration: const InputDecoration(labelText: 'What it is for'),
           ),

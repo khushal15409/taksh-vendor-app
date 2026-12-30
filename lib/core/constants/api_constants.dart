@@ -35,6 +35,9 @@ class ApiConstants {
   static String orderReady(Object id) => '/vendor/orders/$id/ready-to-ship';
   static String orderLabelLink(Object id) => '/vendor/orders/$id/label-link';
 
+  // KPI Dashboard (same figures as the vendor web panel's KPI Dashboard)
+  static const String kpiDashboard = '/vendor/kpi-dashboard';
+
   // Vendor product management (owned products only).
   static const String products = '/vendor/app/products';
   static const String productOptions = '/vendor/app/products/options';
@@ -44,6 +47,65 @@ class ApiConstants {
       '/vendor/app/products/$id/toggle-status';
   static String productImage(Object id, Object imageId) =>
       '/vendor/app/products/$id/images/$imageId';
+
+  // Stock of every variant (same page as the vendor web panel's Inventory)
+  static const String inventory = '/vendor/app/inventory';
+
+  // Supplies asked from admin (same page as the vendor web panel's Supplies)
+  static const String supplies = '/vendor/app/supplies';
+  static const String supplyStock = '/vendor/app/supplies/stock';
+  static String supplyReceived(Object id) => '/vendor/app/supplies/$id/received';
+  static String supplyMessages(Object id) => '/vendor/app/supplies/$id/messages';
+
+  // Return orders (same pages as the vendor web panel's Return Orders)
+  static const String returns = '/vendor/app/returns';
+  static String returnOf(Object id) => '/vendor/app/returns/$id';
+
+  // What customers wrote (same page as the vendor web panel's Product Reviews)
+  static const String reviews = '/vendor/app/reviews';
+  static String reviewsOf(Object productId) => '/vendor/app/reviews/$productId';
+
+  // Wallet (same page as the vendor web panel's Wallet)
+  static const String wallet = '/vendor/app/wallet';
+  static const String walletRequests = '/vendor/app/wallet/requests';
+  static const String walletReceiptLink = '/vendor/app/wallet/receipt-link';
+  static const String walletTaxLink = '/vendor/app/wallet/tax-link';
+
+  // Supplier, GST and PAN details (same page as the vendor web panel's Settings)
+  static const String settings = '/vendor/app/settings';
+  static const String settingsGstCheck = '/vendor/app/settings/gst-check/gst';
+  static const String settingsNonGstCheck = '/vendor/app/settings/gst-check/non-gst';
+  static const String settingsGst = '/vendor/app/settings/gst';
+  static const String settingsPan = '/vendor/app/settings/pan';
+  static const String settingsPanVerify = '/vendor/app/settings/pan/verify';
+
+  // Support tickets (same pages as the vendor web panel's Support)
+  static const String support = '/vendor/app/support';
+  static const String supportOptions = '/vendor/app/support/options';
+  static String supportOf(Object id) => '/vendor/app/support/$id';
+  static String supportReply(Object id) => '/vendor/app/support/$id/reply';
+  static String supportClose(Object id) => '/vendor/app/support/$id/close';
+
+  // Notifications (same page and bell count as the vendor web panel)
+  static const String notifications = '/vendor/app/notifications';
+  static const String notificationsUnread = '/vendor/app/notifications/unread-count';
+  static const String notificationsReadAll = '/vendor/app/notifications/read-all';
+  static String notificationRead(Object id) => '/vendor/app/notifications/$id/read';
+
+  // Staff logins (same pages as the vendor web panel's Sub Users; owner only)
+  static const String subUsers = '/vendor/app/sub-users';
+  static const String subUserOptions = '/vendor/app/sub-users/options';
+  static String subUserOf(Object id) => '/vendor/app/sub-users/$id';
+  static String subUserToggle(Object id) => '/vendor/app/sub-users/$id/toggle';
+
+  // Bank account (same page as the vendor web panel's Bank Details)
+  static const String bank = '/vendor/app/bank';
+  static const String bankVerify = '/vendor/app/bank/verify';
+
+  // Product attributes (same pages as the vendor web panel's Attributes)
+  static const String attributes = '/vendor/app/attributes';
+  static const String attributeOptions = '/vendor/app/attributes/options';
+  static String attribute(Object id) => '/vendor/app/attributes/$id';
 
   /// Uploads (photos of papers) can be slow on a mobile connection.
   static const Duration uploadTimeout = Duration(minutes: 3);

@@ -1,89 +1,175 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/di/injector.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
-import '../../data/mock/support_mock.dart';
+import '../../../auth/domain/entities/registration.dart' show PickedDoc;
+import '../../../auth/presentation/widgets/auth_field.dart';
+import '../../../auth/presentation/widgets/upload_tile.dart';
+import '../../domain/entities/ticket.dart';
+import '../bloc/ticket_form_cubit.dart';
 
-class TicketCreatePage extends StatefulWidget {
-  const TicketCreatePage({super.key});
+/// Raising a ticket. Opened from an order, it says which one, so the vendor does not have to explain it.
+class TicketCreatePage extends StatelessWidget {
+  const TicketCreatePage({super.key, this.orderId});
+  final String? orderId;
 
   @override
-  State<TicketCreatePage> createState() => _TicketCreatePageState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => sl<TicketFormCubit>(param1: orderId)..load(),
+      child: TkScaffold(
+        title: 'Ask for help',
+        route: AppRoutes.support,
+        isRoot: false,
+        body: BlocBuilder<TicketFormCubit, TicketFormState>(
+          builder: (context, s) => s.options == null
+              ? TkLoadOrRetry(error: s.error, onRetry: context.read<TicketFormCubit>().load)
+              : _TicketForm(options: s.options!, sending: s.sending, errors: s.fieldErrors),
+        ),
+      ),
+    );
+  }
 }
 
-class _TicketCreatePageState extends State<TicketCreatePage> {
-  final subject = TextEditingController();
-  final message = TextEditingController();
-  String? category;
-  bool attached = false;
+class _TicketForm extends StatefulWidget {
+  const _TicketForm({required this.options, required this.sending, required this.errors});
+  final TicketFormOptions options;
+  final bool sending;
+  final Map<String, String> errors;
+
+  @override
+  State<_TicketForm> createState() => _TicketFormState();
+}
+
+class _TicketFormState extends State<_TicketForm> {
+  final _formKey = GlobalKey<FormState>();
+  late final _subject = TextEditingController(
+    text: widget.options.order == null ? '' : 'Help with order ${widget.options.order!.number}',
+  );
+  final _message = TextEditingController();
+  late String? _category = widget.options.order == null ? null : 'orders';
+  List<PickedDoc> _file = const [];
 
   @override
   void dispose() {
-    subject.dispose();
-    message.dispose();
+    _subject.dispose();
+    _message.dispose();
     super.dispose();
   }
 
-  void _send() {
-    if (subject.text.trim().isEmpty || message.text.trim().isEmpty || category == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill the subject, the part of the panel and your message')),
-      );
-      return;
-    }
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ticket sent to support (demo)')));
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go(AppRoutes.support);
-    }
+  Future<void> _send() async {
+    if (!_formKey.currentState!.validate()) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final (id, message) = await context.read<TicketFormCubit>().send(
+          subject: _subject.text.trim(),
+          category: _category!,
+          message: _message.text.trim(),
+          file: _file.firstOrNull,
+        );
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+    // Straight to the new ticket, as on the web.
+    if (id != null && mounted) context.pushReplacement(AppRoutes.ticketDetailOf(id));
   }
 
   @override
   Widget build(BuildContext context) {
-    return TkScaffold(
-      title: 'Ask for help',
-      route: AppRoutes.support,
-      isRoot: false,
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          TkCard(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Tell us what you need and our team will reply here.', style: TextStyle(fontSize: 13, color: AppColors.slate500)),
+    final order = widget.options.order;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: TkCard(
+        padding: const EdgeInsets.all(20),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Tell us what is wrong and we will reply on this ticket. You will see our answer here.',
+                  style: TextStyle(fontSize: 13, color: AppColors.slate500)),
+              const SizedBox(height: 16),
+              if (order != null) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('This is about order ${order.number}',
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+                      const SizedBox(height: 2),
+                      Text('Placed ${order.placedOn}. We will see the order when we read your ticket.',
+                          style: const TextStyle(fontSize: 12, color: AppColors.slate700)),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 16),
-                TkTextField(label: 'What is it about? *', hint: 'Short subject', controller: subject, maxLength: 191),
-                const SizedBox(height: 12),
-                TkDropdown(
-                  label: 'Which part of the panel? *',
-                  hint: 'Select',
-                  items: ticketCategories.values.toList(),
-                  value: category,
-                  onChanged: (v) => setState(() => category = v),
-                ),
-                const SizedBox(height: 12),
-                TkTextField(label: 'Tell us what happened *', hint: 'Describe the problem in a few lines', controller: message, maxLines: 6),
-                const SizedBox(height: 12),
-                const Text('Add a photo or a PDF', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.slate700)),
-                const SizedBox(height: 6),
-                OutlinedButton.icon(
-                  onPressed: () => setState(() => attached = !attached),
-                  icon: Icon(attached ? Icons.check_circle_outline : Icons.attach_file, size: 18),
-                  label: Text(attached ? 'screenshot.png attached' : 'Choose file'),
-                ),
-                const SizedBox(height: 4),
-                const Text('Optional. JPG, PNG or PDF up to 5 MB.', style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
-                const SizedBox(height: 20),
-                SizedBox(width: double.infinity, child: TkButton('Send to support', icon: Icons.send, onPressed: _send)),
               ],
-            ),
+              for (final e in widget.errors.values.toSet())
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(e, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.danger)),
+                ),
+              AuthField(
+                label: 'What is it about?',
+                controller: _subject,
+                hint: 'A short line, like "Customer says the parcel is damaged"',
+                required: true,
+                maxLength: 255,
+                validator: (v) => (v ?? '').trim().isEmpty ? 'Tell us what it is about' : null,
+              ),
+              const Text.rich(
+                TextSpan(
+                  text: 'Which part of the panel?',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.slate700),
+                  children: [TextSpan(text: ' *', style: TextStyle(color: AppColors.danger))],
+                ),
+              ),
+              const SizedBox(height: 6),
+              DropdownButtonFormField<String>(
+                value: _category,
+                isExpanded: true,
+                hint: const Text('Select'),
+                items: [for (final c in widget.options.categories) DropdownMenuItem(value: c.key, child: Text(c.label))],
+                validator: (v) => v == null ? 'Choose the part of the panel' : null,
+                onChanged: (v) => setState(() => _category = v),
+              ),
+              const SizedBox(height: 14),
+              AuthField(
+                label: 'Tell us what happened',
+                controller: _message,
+                hint: 'The more you tell us, the faster we can sort it out.',
+                required: true,
+                maxLines: 6,
+                maxLength: 16000,
+                keyboardType: TextInputType.multiline,
+                validator: (v) => (v ?? '').trim().isEmpty ? 'Tell us what happened' : null,
+              ),
+              UploadTile(
+                label: 'Add a photo or a PDF',
+                value: _file,
+                maxMb: 5,
+                onChanged: (d) => setState(() => _file = d),
+              ),
+              const SizedBox(height: 6),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: widget.sending ? null : _send,
+                  icon: const Icon(Icons.send, size: 18),
+                  label: Text(widget.sending ? 'Sending...' : 'Send to support'),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

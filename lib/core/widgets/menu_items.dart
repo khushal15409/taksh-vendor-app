@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../features/auth/domain/entities/vendor_session.dart';
 import '../routing/app_routes.dart';
 import '../theme/app_colors.dart';
 
@@ -55,3 +56,27 @@ const List<VendorMenuItem> vendorMenu = [
   VendorMenuItem('Documentation', Icons.menu_book_outlined, Color(0xFF2563EB), 'System', AppRoutes.documentation),
   VendorMenuItem('Sub Users', Icons.people_outline, Color(0xFF2563EB), 'System', AppRoutes.subUsers),
 ];
+
+/// The section each page belongs to, as in the web panel's App\Support\VendorAccess.
+/// Pages not listed are open to every staff login; Sub Users is for the owner only.
+const Map<String, String> _menuSections = {
+  AppRoutes.products: 'products',
+  AppRoutes.attributes: 'products',
+  AppRoutes.inventory: 'inventory',
+  AppRoutes.supplies: 'inventory',
+  AppRoutes.orders: 'orders',
+  AppRoutes.returns: 'orders',
+  AppRoutes.reviews: 'reviews',
+  AppRoutes.wallet: 'payments',
+  AppRoutes.bank: 'payments',
+  AppRoutes.settings: 'settings',
+  AppRoutes.support: 'support',
+};
+
+/// Whether the menu shows this page to the person signed in. The server checks it again on every call.
+bool menuShows(String route, VendorSession? session) {
+  if (session == null || !session.isSubUser) return true;
+  if (route == AppRoutes.subUsers) return false;
+  final section = _menuSections[route];
+  return section == null || session.can(section);
+}

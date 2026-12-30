@@ -14,12 +14,15 @@ import '../widgets/order_status_badge.dart';
 
 /// The Orders page: the same module as the vendor web panel's Orders page, live from the API.
 class OrdersPage extends StatelessWidget {
-  const OrdersPage({super.key});
+  const OrdersPage({super.key, this.initialStatus});
+
+  /// Status filter to open with (the KPI Dashboard links here); null = all.
+  final String? initialStatus;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => sl<OrdersListCubit>()..start(),
+      create: (_) => sl<OrdersListCubit>()..start(status: initialStatus),
       child: const _OrdersView(),
     );
   }
@@ -500,7 +503,7 @@ class _OrderCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () => context.push(AppRoutes.ticketCreate),
+                  onPressed: () => context.push(AppRoutes.ticketCreateFor(order.id)),
                   child: const Text('Help'),
                 ),
               ),

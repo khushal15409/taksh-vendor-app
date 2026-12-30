@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -278,7 +279,7 @@ class _DashboardPageState extends State<DashboardPage> {
           onAccept: () => _accept(o),
           onReject: () => _reject(o),
           onReady: () => _ready(o),
-          onGetHelp: () => showOrderHelpSheet(context, o),
+          onGetHelp: () => context.push(AppRoutes.ticketCreateFor(o.id)),
           onPrintLabel: () => printLabelWithToast(context, o.id),
         ),
       if (st.loadingMore)

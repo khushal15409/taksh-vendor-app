@@ -92,7 +92,11 @@ class OrdersListCubit extends Cubit<OrdersListState> {
   Timer? _debounce;
   int _token = 0;
 
-  Future<void> start() => refresh();
+  /// [status] opens the page on one of the [kOrderFilters]; anything else shows all orders.
+  Future<void> start({String? status}) {
+    if (kOrderFilters.any((f) => f.$1 == status)) emit(state.copyWith(status: status));
+    return refresh();
+  }
 
   Future<void> refresh() async {
     emit(state.copyWith(loading: true, clearError: true));
