@@ -3,9 +3,8 @@
 Vendor mobile app for Taksh. Same architecture as `Taksh-Ecommerce-App`
 (feature-first Clean Architecture, flutter_bloc, get_it, go_router, dartz).
 
-**Phase 1 = UI only.** Every screen mirrors the vendor web panel (`taksh-vendor`) and reads
-mock data; nothing calls the backend yet. The API plan is in
-`taksh-admin/docs/vendor-app/README.md`.
+Runs on Android phones (7.0 and newer) and iPhones (iOS 15 and newer). Every screen works like the vendor
+web panel (`taksh-vendor`) with live data from the `taksh-admin` API (`lib/core/constants/api_constants.dart`).
 
 ## Run
 
@@ -29,6 +28,18 @@ Release builds are debug-signed until a keystore is added (`android/app/build.gr
 `.github/workflows/build-android-apk.yml` builds a debug (or release, debug-signed) APK on every
 push to `main` or manually (Actions -> Build Android APK -> Run workflow) and publishes it to
 Releases as `taksh-vendor.apk`.
+
+## iPhone
+
+The iOS project is in `ios/`: bundle id `in.takshallinone.vendor`, iPhone only, iOS 15+. It is built with
+Swift Package Manager or CocoaPods by Flutter itself; there is nothing to set up by hand.
+
+- **Check that it builds:** Actions -> Build iOS -> Run workflow. The result is an *unsigned* `.ipa`;
+  an iPhone does not install it until it is signed.
+- **Install on a phone / TestFlight / App Store:** needs an Apple Developer Program account and a Mac with Xcode:
+  open `ios/Runner.xcworkspace`, choose the team under Signing & Capabilities, then `flutter build ipa`.
+- Camera, microphone and photo texts shown to the vendor are in `ios/Runner/Info.plist`. iOS closes an app that uses
+  one of these without its text, so add one with any new plugin that needs a permission.
 
 ## Structure
 

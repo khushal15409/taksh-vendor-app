@@ -11,8 +11,8 @@ import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import '../widgets/auth_field.dart';
 
-/// Vendor login: choose Mobile / Email, enter it, then a 4-digit OTP.
-/// Talks to the backend through [AuthBloc]; the router moves to the dashboard once signed in.
+/// Vendor and Salesman login (two tabs, as on the web panel): choose Mobile / Email, enter it, then a 4-digit OTP.
+/// Talks to the backend through [AuthBloc]; the router moves to that person's dashboard once signed in.
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -27,6 +27,7 @@ class _LoginPageState extends State<LoginPage> {
   final _contactKey = GlobalKey<FormState>();
   final _otpKey = GlobalKey<FormState>();
 
+  bool _salesman = false; // the Salesman tab
   bool _useEmail = false;
   bool _otpStep = false;
   bool _remember = false;
@@ -63,7 +64,7 @@ class _LoginPageState extends State<LoginPage> {
   String get _contact => _useEmail ? _email.text.trim() : _mobile.text.trim();
 
   void _requestOtp() {
-    context.read<AuthBloc>().add(AuthOtpRequested(contact: _contact, isEmail: _useEmail));
+    context.read<AuthBloc>().add(AuthOtpRequested(contact: _contact, isEmail: _useEmail, isSalesman: _salesman));
   }
 
   void _sendOtp() {
@@ -79,7 +80,12 @@ class _LoginPageState extends State<LoginPage> {
   void _verify() {
     if (_busy || !(_otpKey.currentState?.validate() ?? false)) return;
     context.read<AuthBloc>().add(
-          AuthOtpSubmitted(contact: _contact, isEmail: _useEmail, otp: _otp.text.trim()),
+          AuthOtpSubmitted(
+            contact: _contact,
+            isEmail: _useEmail,
+            otp: _otp.text.trim(),
+            isSalesman: _salesman,
+          ),
         );
   }
 
@@ -93,6 +99,13 @@ class _LoginPageState extends State<LoginPage> {
       _otp.clear();
       _seconds = 0;
     });
+  }
+
+  /// Vendor / Salesman. A code already asked for belongs to the other tab, so start again.
+  void _selectTab(bool salesman) {
+    if (_busy || salesman == _salesman) return;
+    _backToContact();
+    setState(() => _salesman = salesman);
   }
 
   void _onNotice(BuildContext context, AuthState state) {
@@ -152,7 +165,13 @@ class _LoginPageState extends State<LoginPage> {
                       borderRadius: BorderRadius.circular(18),
                       boxShadow: AppColors.cardShadow,
                     ),
-                    child: _otpStep ? _buildOtpStep() : _buildContactStep(),
+                    child: Column(
+                      children: [
+                        Row(children: [_tab('Vendor', false), _tab('Salesman', true)]),
+                        const SizedBox(height: 20),
+                        _otpStep ? _buildOtpStep() : _buildContactStep(),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -169,8 +188,8 @@ class _LoginPageState extends State<LoginPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Vendor Login',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+          Text(_salesman ? 'Salesman Login' : 'Vendor Login',
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.slate900)),
           const SizedBox(height: 6),
           const Text('Choose how you want your code, then enter it on the next screen',
               style: TextStyle(fontSize: 13, color: AppColors.slate500, height: 1.5)),
@@ -217,8 +236,8 @@ class _LoginPageState extends State<LoginPage> {
             width: double.infinity,
             child: ElevatedButton(onPressed: _busy ? null : _sendOtp, child: _label('Send OTP')),
           ),
-          const SizedBox(height: 18),
-          _registerLink(),
+          // Salesmen do not sign up here: admin makes their account.
+          if (!_salesman) ...[const SizedBox(height: 18), _registerLink()],
         ],
       ),
     );
@@ -247,23 +266,28 @@ class _LoginPageState extends State<LoginPage> {
             textAlign: TextAlign.center,
             validator: (v) => (v ?? '').trim().length == 4 ? null : 'Enter the 4-digit OTP',
           ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _seconds > 0
-                  ? Text('Resend OTP in 00:${_seconds.toString().padLeft(2, '0')}',
-                      style: const TextStyle(fontSize: 12, color: AppColors.textMuted))
-                  : GestureDetector(
-                      onTap: _resend,
-                      child: const Text('Resend OTP',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
-                    ),
-              GestureDetector(
-                onTap: _busy ? null : () => _backToContact(switchMethod: true),
-                child: Text(_useEmail ? 'Send OTP to mobile instead' : 'Send OTP to email instead',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.slate700)),
-              ),
-            ],
+          SizedBox(
+            width: double.infinity, // on a narrow phone the second one goes below
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 12,
+              runSpacing: 10,
+              children: [
+                _seconds > 0
+                    ? Text('Resend OTP in 00:${_seconds.toString().padLeft(2, '0')}',
+                        style: const TextStyle(fontSize: 12, color: AppColors.textMuted))
+                    : GestureDetector(
+                        onTap: _resend,
+                        child: const Text('Resend OTP',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                      ),
+                GestureDetector(
+                  onTap: _busy ? null : () => _backToContact(switchMethod: true),
+                  child: Text(_useEmail ? 'Send OTP to mobile instead' : 'Send OTP to email instead',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.slate700)),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           Row(
@@ -303,6 +327,32 @@ class _LoginPageState extends State<LoginPage> {
   Widget _label(String text) => _busy
       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
       : Text(text);
+
+  Widget _tab(String label, bool salesman) {
+    final on = _salesman == salesman;
+    return Expanded(
+      child: Semantics(
+        selected: on,
+        button: true,
+        child: InkWell(
+          onTap: () => _selectTab(salesman),
+          child: Container(
+            height: 46,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? AppColors.primarySoft : null,
+              border: Border(
+                bottom: BorderSide(color: on ? AppColors.primary : AppColors.borderSoft, width: on ? 3 : 2),
+              ),
+            ),
+            child: Text(label,
+                style: TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.w700, color: on ? AppColors.primaryDark : AppColors.slate500)),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _methodButton(String label, IconData icon, bool on, VoidCallback onTap) {
     return InkWell(

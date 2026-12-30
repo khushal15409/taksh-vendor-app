@@ -16,6 +16,30 @@ class ApiConstants {
   static const String me = '/vendor/me';
   static const String logout = '/vendor/logout';
 
+  // Salesman login and first page (same rules as the Salesman tab of the vendor web panel)
+  static const String salesmanSendOtp = '/salesman/app/login/send-otp';
+  static const String salesmanSendOtpEmail = '/salesman/app/login/send-otp-email';
+  static const String salesmanVerifyOtp = '/salesman/app/login/verify-otp';
+  static const String salesmanMe = '/salesman/app/me';
+  static const String salesmanLogout = '/salesman/app/logout';
+  static const String salesmanDashboard = '/salesman/app/dashboard';
+  static const String salesmanDocumentation = '/salesman/app/documentation';
+
+  // A salesman's shops (same pages as the web panel's salesman vendors)
+  static const String salesmanVendors = '/salesman/app/vendors';
+  static String salesmanVendorOf(Object id) => '/salesman/app/vendors/$id';
+  static const String salesmanVerifyPan = '/salesman/app/vendors/verify/pan';
+  static const String salesmanVerifyBank = '/salesman/app/vendors/verify/bank';
+
+  // The service providers a salesman added (same pages as the web panel's salesman service providers)
+  static const String salesmanProviders = '/salesman/app/service-providers';
+  static const String salesmanProviderOptions = '/salesman/app/service-providers/options';
+  static const String salesmanProviderCities = '/salesman/app/service-providers/cities';
+  static const String salesmanProviderVerifyBank = '/salesman/app/service-providers/verify/bank';
+  static String salesmanProviderOf(Object id) => '/salesman/app/service-providers/$id';
+  static String salesmanProviderStatus(Object id) => '/salesman/app/service-providers/$id/status';
+  static String salesmanProviderFileLink(Object id) => '/salesman/app/service-providers/$id/file-link';
+
   // Vendor registration (same steps as the vendor web panel's "Register as Vendor")
   static const String regStates = '/vendor/registration/states';
   static const String regGst = '/vendor/registration/gst-plan/gst';
@@ -85,6 +109,9 @@ class ApiConstants {
   static String supportOf(Object id) => '/vendor/app/support/$id';
   static String supportReply(Object id) => '/vendor/app/support/$id/reply';
   static String supportClose(Object id) => '/vendor/app/support/$id/close';
+
+  // "How this panel works" (a salesman asks at salesmanDocumentation)
+  static const String documentation = '/vendor/app/documentation';
 
   // Notifications (same page and bell count as the vendor web panel)
   static const String notifications = '/vendor/app/notifications';

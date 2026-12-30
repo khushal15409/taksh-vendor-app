@@ -13,21 +13,23 @@ class AuthCheckRequested extends AuthEvent {
 
 /// "Send OTP" (or "Resend OTP") by mobile or email.
 class AuthOtpRequested extends AuthEvent {
-  const AuthOtpRequested({required this.contact, required this.isEmail});
+  const AuthOtpRequested({required this.contact, required this.isEmail, this.isSalesman = false});
   final String contact;
   final bool isEmail;
+  final bool isSalesman;
   @override
-  List<Object?> get props => [contact, isEmail];
+  List<Object?> get props => [contact, isEmail, isSalesman];
 }
 
 /// "Login" with the code.
 class AuthOtpSubmitted extends AuthEvent {
-  const AuthOtpSubmitted({required this.contact, required this.isEmail, required this.otp});
+  const AuthOtpSubmitted({required this.contact, required this.isEmail, required this.otp, this.isSalesman = false});
   final String contact;
   final bool isEmail;
   final String otp;
+  final bool isSalesman;
   @override
-  List<Object?> get props => [contact, isEmail, otp];
+  List<Object?> get props => [contact, isEmail, otp, isSalesman];
 }
 
 /// "Change Mobile Number / Email": back to the first step.

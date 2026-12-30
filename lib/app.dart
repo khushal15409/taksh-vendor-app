@@ -6,6 +6,7 @@ import 'features/auth/presentation/bloc/auth_bloc.dart';
 
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/tap_to_close_keyboard.dart';
 
 class TakshVendorApp extends StatelessWidget {
   const TakshVendorApp({super.key});
@@ -19,6 +20,7 @@ class TakshVendorApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         routerConfig: AppRouter.router,
+        builder: (_, child) => TapToCloseKeyboard(child: child!),
       ),
     );
   }

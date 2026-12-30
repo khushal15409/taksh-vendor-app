@@ -11,7 +11,10 @@ import 'verify_strip.dart';
 
 /// Step 3: KYC - Aadhaar, PAN and bank account, with the PAN and bank checks (Cashfree, on the server).
 class RegisterKycStep extends StatefulWidget {
-  const RegisterKycStep({super.key, required this.model, required this.onSubmit, required this.onBack});
+  const RegisterKycStep({super.key, required this.model, required this.onSubmit, required this.onBack, this.salesman = false});
+
+  /// A salesman is filling it in for the shop.
+  final bool salesman;
 
   final RegistrationFormModel model;
   final VoidCallback onSubmit;
@@ -176,7 +179,7 @@ class _RegisterKycStepState extends State<RegisterKycStep> {
                               : () {
                                   if (validate()) widget.onSubmit();
                                 },
-                          child: const Text('Submit registration'),
+                          child: Text(widget.salesman ? 'Save and approve' : 'Submit registration'),
                         ),
                       ),
                     ],

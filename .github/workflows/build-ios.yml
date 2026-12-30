@@ -1,0 +1,61 @@
+name: Build iOS
+
+# Checks that the iPhone app builds, and keeps the result as an UNSIGNED .ipa (workflow artifact).
+# An iPhone does not install an unsigned app: signing needs an Apple Developer Program account (see README).
+# Started by hand only, because macOS runners cost more minutes than Linux ones.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # The version the ios/ folder was created with; older ones do not know its app and scene delegates.
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.4"
+          cache: true
+
+      - name: Versions
+        run: |
+          flutter --version
+          xcodebuild -version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Test
+        run: flutter test
+
+      - name: Build
+        run: flutter build ios --release --no-codesign -t lib/main.dart
+
+      - name: Pack unsigned IPA
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/ios/iphoneos/Runner.app dist/Payload/
+          cd dist
+          zip -qry taksh-vendor-unsigned.ipa Payload
+          ls -lh taksh-vendor-unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: taksh-vendor-ios-unsigned-${{ github.run_number }}
+          path: dist/taksh-vendor-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7

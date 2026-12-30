@@ -17,15 +17,22 @@ class AuthRepositoryImpl implements AuthRepository {
   final AuthLocalDataSource _local;
 
   @override
-  ResultFuture<String> sendOtpToMobile(String mobile) => _guard(() => _remote.sendOtpToMobile(mobile));
+  ResultFuture<String> sendOtpToMobile(String mobile, {bool isSalesman = false}) =>
+      _guard(() => _remote.sendOtpToMobile(mobile, isSalesman: isSalesman));
 
   @override
-  ResultFuture<String> sendOtpToEmail(String email) => _guard(() => _remote.sendOtpToEmail(email));
+  ResultFuture<String> sendOtpToEmail(String email, {bool isSalesman = false}) =>
+      _guard(() => _remote.sendOtpToEmail(email, isSalesman: isSalesman));
 
   @override
-  ResultFuture<VendorSession> verifyOtp({required String contact, required bool isEmail, required String otp}) {
+  ResultFuture<VendorSession> verifyOtp({
+    required String contact,
+    required bool isEmail,
+    required String otp,
+    bool isSalesman = false,
+  }) {
     return _guard<VendorSession>(() async {
-      final result = await _remote.verifyOtp(contact: contact, isEmail: isEmail, otp: otp);
+      final result = await _remote.verifyOtp(contact: contact, isEmail: isEmail, otp: otp, isSalesman: isSalesman);
       await _local.saveLogin(result.token, result.session);
       return result.session;
     });
@@ -40,7 +47,7 @@ class AuthRepositoryImpl implements AuthRepository {
     }
 
     try {
-      final fresh = await _remote.fetchMe();
+      final fresh = await _remote.fetchMe(isSalesman: await _isSalesman());
       await _local.saveSession(fresh);
       return Right(fresh);
     } on AuthException catch (e) {
@@ -62,7 +69,7 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   ResultVoid logout() async {
     try {
-      await _remote.logout();
+      await _remote.logout(isSalesman: await _isSalesman());
     } catch (_) {
       // Signing out on this phone must work even without a network.
     }
@@ -73,6 +80,9 @@ class AuthRepositoryImpl implements AuthRepository {
     }
     return const Right(null);
   }
+
+  /// Which side the saved login belongs to; each has its own endpoints.
+  Future<bool> _isSalesman() async => (await _local.getSession())?.isSalesman ?? false;
 
   ResultFuture<T> _guard<T>(Future<T> Function() call) async {
     try {

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/domain/entities/vendor_session.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_event.dart';
 import '../../features/notifications/presentation/widgets/unread_count.dart';
@@ -163,6 +164,10 @@ class TkScaffold extends StatelessWidget {
   }
 }
 
+/// Who is signed in, when the app is running (a page on its own in a test has nobody).
+VendorSession? get _session => sl.isRegistered<AuthBloc>() ? sl<AuthBloc>().state.session : null;
+bool get _isSalesman => _session?.isSalesman ?? false;
+
 /// Pale blue app header with the vendor logo and catalogue controls.
 class _TopBar extends StatelessWidget {
   const _TopBar();
@@ -190,18 +195,21 @@ class _TopBar extends StatelessWidget {
                 height: 36,
                 filterQuality: FilterQuality.high,
               ),
-              const SizedBox(width: 12),
-              Container(width: 1, height: 34, color: const Color(0xFFD5DDE8)),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: SizedBox(
-                    width: 140,
-                    child: CatalogueSwitchesBar(compact: true),
+              // The switches are about a shop's own products; a salesman has none.
+              if (!_isSalesman) ...[
+                const SizedBox(width: 12),
+                Container(width: 1, height: 34, color: const Color(0xFFD5DDE8)),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: SizedBox(
+                      width: 140,
+                      child: CatalogueSwitchesBar(compact: true),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -406,6 +414,38 @@ class TkBottomNav extends StatelessWidget {
     ),
   ];
 
+  /// A salesman's own bar: the pages of the web panel's salesman menu that the app has so far.
+  static const _salesmanTabs = <_Tab>[
+    _Tab(
+      'Dashboard',
+      Icons.home_outlined,
+      Icons.home_outlined,
+      AppRoutes.salesmanDashboard,
+      color: AppColors.primary,
+    ),
+    _Tab(
+      'Vendors',
+      Icons.storefront_outlined,
+      Icons.storefront_outlined,
+      AppRoutes.salesmanVendors,
+      color: Color(0xFF16A34A),
+    ),
+    _Tab(
+      'Providers',
+      Icons.handyman_outlined,
+      Icons.handyman_outlined,
+      AppRoutes.salesmanProviders,
+      color: Color(0xFF9333EA),
+    ),
+    _Tab(
+      'Documentation',
+      Icons.menu_book_outlined,
+      Icons.menu_book_outlined,
+      AppRoutes.documentation,
+      color: Color(0xFF2563EB),
+    ),
+  ];
+
   /// "More" menu groups, separated by dividers.
   static const List<List<String>> _moreGroups = [
     [AppRoutes.kpi, AppRoutes.attributes, AppRoutes.supplies],
@@ -423,9 +463,9 @@ class TkBottomNav extends StatelessWidget {
     final bottomPad = MediaQuery.of(context).padding.bottom;
 
     // A staff login sees only the sections it was given.
-    final session = sl.isRegistered<AuthBloc>() ? sl<AuthBloc>().state.session : null;
-    final tabs = [for (final t in _tabs) if (menuShows(t.route, session)) t];
-    final moreGroups = [
+    final session = _session;
+    final tabs = _isSalesman ? _salesmanTabs : [for (final t in _tabs) if (menuShows(t.route, session)) t];
+    final moreGroups = _isSalesman ? const <List<String>>[] : [
       for (final g in _moreGroups) [for (final r in g) if (menuShows(r, session)) r],
     ].where((g) => g.isNotEmpty).toList();
 
@@ -466,7 +506,7 @@ class TkBottomNav extends StatelessWidget {
         );
       }
     }
-    entries.add(const PopupMenuDivider(height: 8));
+    if (entries.isNotEmpty) entries.add(const PopupMenuDivider(height: 8));
     entries.add(
       const PopupMenuItem<String>(
         value: AppRoutes.login,

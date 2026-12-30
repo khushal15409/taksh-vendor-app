@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-/// Who is signed in: the person, and the shop they work for.
+/// Who is signed in: the person, and the shop they work for (a salesman has no shop of their own).
 class VendorSession extends Equatable {
   const VendorSession({
     required this.userId,
@@ -12,6 +12,7 @@ class VendorSession extends Equatable {
     required this.vendorName,
     required this.isSubUser,
     this.permissions,
+    this.isSalesman = false,
   });
 
   final int userId;
@@ -28,10 +29,13 @@ class VendorSession extends Equatable {
   /// Sections a staff login may open; null for the owner (everything).
   final List<String>? permissions;
 
+  /// Signed in on the Salesman tab: opens the salesman's own pages, not the shop's.
+  final bool isSalesman;
+
   String get displayName => name.isNotEmpty ? name : (vendorName.isNotEmpty ? vendorName : shopName);
 
   bool can(String section) => permissions == null || permissions!.contains(section);
 
   @override
-  List<Object?> get props => [userId, mobile, name, email, vendorId, shopName, vendorName, isSubUser, permissions];
+  List<Object?> get props => [userId, mobile, name, email, vendorId, shopName, vendorName, isSubUser, permissions, isSalesman];
 }

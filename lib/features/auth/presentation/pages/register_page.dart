@@ -14,20 +14,23 @@ import '../widgets/register_kyc_step.dart';
 
 /// Vendor registration wizard: Business check, Shop & owner details, KYC, then success.
 /// Same steps and checks as the vendor web panel's "Register as Vendor"; the vendor then waits for admin approval.
+/// With [salesman] it is the web panel's "Add vendor": the same form, but the shop is approved as it is saved.
 class RegisterPage extends StatelessWidget {
-  const RegisterPage({super.key});
+  const RegisterPage({super.key, this.salesman = false});
+  final bool salesman;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider<RegistrationCubit>(
-      create: (_) => sl<RegistrationCubit>()..loadStates(),
-      child: const _RegisterView(),
+      create: (_) => sl<RegistrationCubit>(instanceName: salesman ? 'salesman' : null)..loadStates(),
+      child: _RegisterView(salesman: salesman),
     );
   }
 }
 
 class _RegisterView extends StatefulWidget {
-  const _RegisterView();
+  const _RegisterView({required this.salesman});
+  final bool salesman;
 
   @override
   State<_RegisterView> createState() => _RegisterViewState();
@@ -39,6 +42,9 @@ class _RegisterViewState extends State<_RegisterView> {
   final _model = RegistrationFormModel();
   final _scroll = ScrollController();
   int _step = 0;
+
+  /// Where this form was opened from.
+  String get _home => widget.salesman ? AppRoutes.salesmanVendors : AppRoutes.login;
 
   @override
   void dispose() {
@@ -114,10 +120,10 @@ class _RegisterViewState extends State<_RegisterView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Vendor Registration'),
+        title: Text(widget.salesman ? 'Add Vendor' : 'Vendor Registration'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.canPop() ? context.pop() : context.go(AppRoutes.login),
+          onPressed: () => context.canPop() ? context.pop() : context.go(_home),
         ),
       ),
       body: state.submitted
@@ -129,6 +135,7 @@ class _RegisterViewState extends State<_RegisterView> {
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
+                      if (widget.salesman) ...[_salesmanNote(), const SizedBox(height: 14)],
                       _header(),
                       const SizedBox(height: 14),
                       Container(
@@ -150,12 +157,12 @@ class _RegisterViewState extends State<_RegisterView> {
                             Visibility(
                               visible: _step == 1,
                               maintainState: true,
-                              child: RegisterDetailsStep(model: _model, onNext: () => _go(2), onBack: () => _go(0)),
+                              child: RegisterDetailsStep(model: _model, salesman: widget.salesman, onNext: () => _go(2), onBack: () => _go(0)),
                             ),
                             Visibility(
                               visible: _step == 2,
                               maintainState: true,
-                              child: RegisterKycStep(model: _model, onSubmit: _submit, onBack: () => _go(1)),
+                              child: RegisterKycStep(model: _model, salesman: widget.salesman, onSubmit: _submit, onBack: () => _go(1)),
                             ),
                           ],
                         ),
@@ -167,13 +174,13 @@ class _RegisterViewState extends State<_RegisterView> {
                   Container(
                     color: Colors.white.withOpacity(0.85),
                     alignment: Alignment.center,
-                    child: const Column(
+                    child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        CircularProgressIndicator(color: AppColors.primary),
-                        SizedBox(height: 14),
-                        Text('Submitting registration...',
-                            style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+                        const CircularProgressIndicator(color: AppColors.primary),
+                        const SizedBox(height: 14),
+                        Text(widget.salesman ? 'Saving the shop...' : 'Submitting registration...',
+                            style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
                       ],
                     ),
                   ),
@@ -181,6 +188,29 @@ class _RegisterViewState extends State<_RegisterView> {
             ),
     );
   }
+
+  Widget _salesmanNote() => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFDCFCE7),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFBBF7D0)),
+        ),
+        child: const Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.verified_outlined, size: 20, color: Color(0xFF15803D)),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'You have seen this shop yourself, so it is approved the moment you save. No waiting on admin.',
+                style: TextStyle(fontSize: 13, height: 1.4, color: Color(0xFF166534)),
+              ),
+            ),
+          ],
+        ),
+      );
 
   Widget _header() {
     final children = <Widget>[];
@@ -243,18 +273,23 @@ class _RegisterViewState extends State<_RegisterView> {
               child: const Icon(Icons.check_circle, size: 52, color: AppColors.success),
             ),
             const SizedBox(height: 20),
-            const Text('Registration submitted',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+            Text(widget.salesman ? 'Vendor added' : 'Registration submitted',
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.slate900)),
             const SizedBox(height: 10),
             Text(
-              '${serverMessage ?? 'Vendor registration successful. Waiting for admin approval.'}\n\nOnce your shop is approved you can log in with your mobile number.',
+              widget.salesman
+                  ? '$serverMessage'
+                  : '${serverMessage ?? 'Vendor registration successful. Waiting for admin approval.'}\n\nOnce your shop is approved you can log in with your mobile number.',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 14, height: 1.5, color: AppColors.slate500),
             ),
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton(onPressed: () => context.go(AppRoutes.login), child: const Text('Back to login')),
+              child: ElevatedButton(
+                onPressed: () => widget.salesman && context.canPop() ? context.pop() : context.go(_home),
+                child: Text(widget.salesman ? 'Done' : 'Back to login'),
+              ),
             ),
           ],
         ),

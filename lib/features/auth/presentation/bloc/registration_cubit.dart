@@ -110,23 +110,26 @@ class RegistrationCubit extends Cubit<RegistrationState> {
     );
   }
 
-  VerifyUi _ui(Either<Failure, VerificationResult> result) {
-    return result.fold(
-      (f) => VerifyUi(VerifyStatus.bad, f.message),
-      (r) {
-        if (r.verified) {
-          // The web form's warning when the name does not look like the one on the form.
-          if (r.match != null && r.match! < 70) {
-            return VerifyUi(
-              VerifyStatus.warn,
-              '${r.message} That name does not look like the one on this form — check it.',
-              true,
-            );
-          }
-          return VerifyUi(VerifyStatus.ok, r.message, true);
+  VerifyUi _ui(Either<Failure, VerificationResult> result) => verifyUiOf(result);
+}
+
+/// What a PAN / bank check's answer looks like under its button.
+VerifyUi verifyUiOf(Either<Failure, VerificationResult> result) {
+  return result.fold(
+    (f) => VerifyUi(VerifyStatus.bad, f.message),
+    (r) {
+      if (r.verified) {
+        // The web form's warning when the name does not look like the one on the form.
+        if (r.match != null && r.match! < 70) {
+          return VerifyUi(
+            VerifyStatus.warn,
+            '${r.message} That name does not look like the one on this form — check it.',
+            true,
+          );
         }
-        return VerifyUi(r.unconfigured ? VerifyStatus.warn : VerifyStatus.bad, r.message);
-      },
-    );
-  }
+        return VerifyUi(VerifyStatus.ok, r.message, true);
+      }
+      return VerifyUi(r.unconfigured ? VerifyStatus.warn : VerifyStatus.bad, r.message);
+    },
+  );
 }

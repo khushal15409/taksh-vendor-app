@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
@@ -25,6 +26,12 @@ import '../../features/products/presentation/pages/products_page.dart';
 import '../../features/returns/presentation/pages/return_detail_page.dart';
 import '../../features/returns/presentation/pages/returns_page.dart';
 import '../../features/reviews/presentation/pages/reviews_page.dart';
+import '../../features/salesman/presentation/pages/salesman_dashboard_page.dart';
+import '../../features/salesman/presentation/pages/provider_form_page.dart';
+import '../../features/salesman/presentation/pages/provider_page.dart';
+import '../../features/salesman/presentation/pages/providers_page.dart';
+import '../../features/salesman/presentation/pages/salesman_vendor_page.dart';
+import '../../features/salesman/presentation/pages/salesman_vendors_page.dart';
 import '../../features/settings/presentation/pages/bank_details_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
@@ -40,15 +47,17 @@ import 'app_routes.dart';
 /// - still checking the saved login -> splash
 /// - signed out, first launch -> the intro slides; afterwards only login / register
 /// - signed in -> login / register / splash lead to the dashboard
+/// - a salesman stays on the salesman pages (and Documentation), a shop login off them
 class AppRouter {
   AppRouter._();
 
-  static String? _redirect(AuthStatus status, String location) {
+  @visibleForTesting
+  static String? redirect(AuthState auth, String location) {
     final onSplash = location == AppRoutes.splash;
     final onIntro = location == AppRoutes.intro;
     final onGuest = location == AppRoutes.login || location == AppRoutes.register;
 
-    switch (status) {
+    switch (auth.status) {
       case AuthStatus.unknown:
         return onSplash ? null : AppRoutes.splash;
       case AuthStatus.unauthenticated:
@@ -56,14 +65,18 @@ class AppRouter {
         if (!sl<IntroStore>().seen) return onIntro ? null : AppRoutes.intro;
         return (onGuest) ? null : AppRoutes.login;
       case AuthStatus.authenticated:
-        return (onSplash || onIntro || onGuest) ? AppRoutes.dashboard : null;
+        final onSalesman = location.startsWith('${AppRoutes.salesman}/');
+        if (auth.session?.isSalesman ?? false) {
+          return onSalesman || location == AppRoutes.documentation ? null : AppRoutes.salesmanDashboard;
+        }
+        return (onSplash || onIntro || onGuest || onSalesman) ? AppRoutes.dashboard : null;
     }
   }
 
   static final GoRouter router = GoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: GoRouterRefreshStream(sl<AuthBloc>().stream),
-    redirect: (context, state) => _redirect(sl<AuthBloc>().state.status, state.matchedLocation),
+    redirect: (context, state) => redirect(sl<AuthBloc>().state, state.matchedLocation),
     routes: [
       GoRoute(path: AppRoutes.splash, builder: (_, __) => const SplashPage()),
       GoRoute(path: AppRoutes.intro, builder: (_, __) => const IntroPage()),
@@ -123,6 +136,26 @@ class AppRouter {
         builder: (_, s) => SubUserFormPage(subUserId: s.pathParameters['id']),
       ),
       GoRoute(path: AppRoutes.notifications, builder: (_, __) => const NotificationsPage()),
+      GoRoute(path: AppRoutes.salesmanDashboard, builder: (_, __) => const SalesmanDashboardPage()),
+      GoRoute(
+        path: AppRoutes.salesmanVendors,
+        builder: (_, s) => SalesmanVendorsPage(show: s.uri.queryParameters['show']),
+      ),
+      GoRoute(path: AppRoutes.salesmanVendorAdd, builder: (_, __) => const RegisterPage(salesman: true)),
+      GoRoute(
+        path: AppRoutes.salesmanVendor,
+        builder: (_, s) => SalesmanVendorPage(vendorId: s.pathParameters['id']!),
+      ),
+      GoRoute(path: AppRoutes.salesmanProviders, builder: (_, __) => const ProvidersPage()),
+      GoRoute(path: AppRoutes.salesmanProviderAdd, builder: (_, __) => const ProviderFormPage()),
+      GoRoute(
+        path: AppRoutes.salesmanProvider,
+        builder: (_, s) => ProviderPage(providerId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.salesmanProviderEdit,
+        builder: (_, s) => ProviderFormPage(providerId: s.pathParameters['id']),
+      ),
     ],
   );
 }

@@ -10,7 +10,10 @@ import 'upload_tile.dart';
 /// Step 2: shop details, owner details and documents. Fields the step 1 check filled are locked
 /// (read only), as on the web form.
 class RegisterDetailsStep extends StatefulWidget {
-  const RegisterDetailsStep({super.key, required this.model, required this.onNext, required this.onBack});
+  const RegisterDetailsStep({super.key, required this.model, required this.onNext, required this.onBack, this.salesman = false});
+
+  /// A salesman is filling it in for the shop.
+  final bool salesman;
 
   final RegistrationFormModel model;
   final VoidCallback onNext;
@@ -143,7 +146,7 @@ class _RegisterDetailsStepState extends State<RegisterDetailsStep> {
                 keyboard: TextInputType.phone,
                 digits: true,
                 maxLength: 10,
-                helper: 'This is also your login number',
+                helper: widget.salesman ? 'This is the number they log in with.' : 'This is also your login number',
                 validator: (v) => RegExp(r'^[0-9]{10}$').hasMatch((v ?? '').trim()) ? null : 'The mobile number must be 10 digits.',
               ),
               _field(

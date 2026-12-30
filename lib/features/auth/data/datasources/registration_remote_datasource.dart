@@ -16,8 +16,12 @@ abstract class RegistrationRemoteDataSource {
 }
 
 class RegistrationRemoteDataSourceImpl implements RegistrationRemoteDataSource {
-  const RegistrationRemoteDataSourceImpl(this._api);
+  const RegistrationRemoteDataSourceImpl(this._api, {this.salesman = false});
   final ApiClient _api;
+
+  /// A signed-in salesman adding a shop: his own endpoints for the checks and the save (approved at once).
+  /// Otherwise a vendor signing up, with nobody signed in.
+  final bool salesman;
 
   @override
   Future<List<String>> getStates() async {
@@ -40,16 +44,20 @@ class RegistrationRemoteDataSourceImpl implements RegistrationRemoteDataSource {
 
   @override
   Future<VerificationResultModel> verifyPan(String pan) async {
-    final res = await _api.post(ApiConstants.regVerifyPan, data: {'pan': pan}, public: true);
+    final res = await _api.post(
+      salesman ? ApiConstants.salesmanVerifyPan : ApiConstants.regVerifyPan,
+      data: {'pan': pan},
+      public: !salesman,
+    );
     return VerificationResultModel.fromApi(_plain(res.data));
   }
 
   @override
   Future<VerificationResultModel> verifyBank({required String account, required String ifsc, required String name}) async {
     final res = await _api.post(
-      ApiConstants.regVerifyBank,
+      salesman ? ApiConstants.salesmanVerifyBank : ApiConstants.regVerifyBank,
       data: {'account': account, 'ifsc': ifsc, 'name': name},
-      public: true,
+      public: !salesman,
     );
     return VerificationResultModel.fromApi(_plain(res.data));
   }
@@ -66,7 +74,12 @@ class RegistrationRemoteDataSourceImpl implements RegistrationRemoteDataSource {
       }
     }
 
-    final res = await _api.post(ApiConstants.regSubmit, data: form, public: true, timeout: ApiConstants.uploadTimeout);
+    final res = await _api.post(
+      salesman ? ApiConstants.salesmanVendors : ApiConstants.regSubmit,
+      data: form,
+      public: !salesman,
+      timeout: ApiConstants.uploadTimeout,
+    );
     final body = res.data;
     if (body is Map && body['success'] == true) {
       return '${body['message'] ?? 'Vendor registration successful. Waiting for admin approval.'}';

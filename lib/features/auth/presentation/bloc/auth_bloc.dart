@@ -53,7 +53,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   Future<void> _onOtpRequested(AuthOtpRequested event, Emitter<AuthState> emit) async {
     emit(state.copyWith(busy: true));
-    final result = event.isEmail ? await _sendOtpToEmail(event.contact) : await _sendOtpToMobile(event.contact);
+    final result = event.isEmail
+        ? await _sendOtpToEmail(event.contact, isSalesman: event.isSalesman)
+        : await _sendOtpToMobile(event.contact, isSalesman: event.isSalesman);
     result.fold(
       (failure) => emit(state.copyWith(busy: false, notice: true, error: failure.message)),
       (message) => emit(state.copyWith(busy: false, otpSent: true, notice: true, message: message)),
@@ -62,7 +64,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   Future<void> _onOtpSubmitted(AuthOtpSubmitted event, Emitter<AuthState> emit) async {
     emit(state.copyWith(busy: true));
-    final result = await _verifyOtp(contact: event.contact, isEmail: event.isEmail, otp: event.otp);
+    final result = await _verifyOtp(
+      contact: event.contact,
+      isEmail: event.isEmail,
+      otp: event.otp,
+      isSalesman: event.isSalesman,
+    );
     result.fold(
       (failure) => emit(state.copyWith(busy: false, notice: true, error: failure.message)),
       (session) => emit(

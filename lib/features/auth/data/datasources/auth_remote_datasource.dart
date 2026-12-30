@@ -11,11 +11,16 @@ class LoginResult {
 }
 
 abstract class AuthRemoteDataSource {
-  Future<String> sendOtpToMobile(String mobile);
-  Future<String> sendOtpToEmail(String email);
-  Future<LoginResult> verifyOtp({required String contact, required bool isEmail, required String otp});
-  Future<VendorSessionModel> fetchMe();
-  Future<void> logout();
+  Future<String> sendOtpToMobile(String mobile, {bool isSalesman = false});
+  Future<String> sendOtpToEmail(String email, {bool isSalesman = false});
+  Future<LoginResult> verifyOtp({
+    required String contact,
+    required bool isEmail,
+    required String otp,
+    bool isSalesman = false,
+  });
+  Future<VendorSessionModel> fetchMe({bool isSalesman = false});
+  Future<void> logout({bool isSalesman = false});
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -23,21 +28,28 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final ApiClient _api;
 
   @override
-  Future<String> sendOtpToMobile(String mobile) async {
-    final res = await _api.post(ApiConstants.sendOtp, data: {'mobile': mobile}, public: true);
+  Future<String> sendOtpToMobile(String mobile, {bool isSalesman = false}) async {
+    final path = isSalesman ? ApiConstants.salesmanSendOtp : ApiConstants.sendOtp;
+    final res = await _api.post(path, data: {'mobile': mobile}, public: true);
     return _envelope(res.data)['message'] as String? ?? 'OTP sent to your mobile number.';
   }
 
   @override
-  Future<String> sendOtpToEmail(String email) async {
-    final res = await _api.post(ApiConstants.sendOtpEmail, data: {'email': email}, public: true);
+  Future<String> sendOtpToEmail(String email, {bool isSalesman = false}) async {
+    final path = isSalesman ? ApiConstants.salesmanSendOtpEmail : ApiConstants.sendOtpEmail;
+    final res = await _api.post(path, data: {'email': email}, public: true);
     return _envelope(res.data)['message'] as String? ?? 'We have sent the code to your email.';
   }
 
   @override
-  Future<LoginResult> verifyOtp({required String contact, required bool isEmail, required String otp}) async {
+  Future<LoginResult> verifyOtp({
+    required String contact,
+    required bool isEmail,
+    required String otp,
+    bool isSalesman = false,
+  }) async {
     final res = await _api.post(
-      ApiConstants.verifyOtp,
+      isSalesman ? ApiConstants.salesmanVerifyOtp : ApiConstants.verifyOtp,
       data: {isEmail ? 'email' : 'mobile': contact, 'otp': otp},
       public: true,
     );
@@ -50,14 +62,14 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<VendorSessionModel> fetchMe() async {
-    final res = await _api.get(ApiConstants.me);
+  Future<VendorSessionModel> fetchMe({bool isSalesman = false}) async {
+    final res = await _api.get(isSalesman ? ApiConstants.salesmanMe : ApiConstants.me);
     return VendorSessionModel.fromApi(_data(res.data));
   }
 
   @override
-  Future<void> logout() async {
-    await _api.post(ApiConstants.logout);
+  Future<void> logout({bool isSalesman = false}) async {
+    await _api.post(isSalesman ? ApiConstants.salesmanLogout : ApiConstants.logout);
   }
 
   Map<String, dynamic> _envelope(dynamic body) {

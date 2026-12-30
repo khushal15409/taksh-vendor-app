@@ -1,146 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/di/injector.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../salesman/presentation/bloc/load_cubit.dart';
+import '../../../salesman/presentation/widgets/load_view.dart';
+import '../../data/documentation_repository.dart';
+import '../widgets/doc_blocks.dart';
 
-class _DocSection {
-  const _DocSection(this.title, this.icon, this.intro, this.points);
-  final String title;
-  final IconData icon;
-  final String intro;
-  final List<String> points;
-}
-
-const List<String> _tabs = ['Overview', 'Vendor panel', 'Salesman panel'];
-
-const List<_DocSection> _overview = [
-  _DocSection(
-    'How this panel works',
-    Icons.info_outline,
-    'Everything you can do here, and what happens after you do it: listing a product, accepting an order, handing the parcel over, and getting paid.',
-    [
-      'Vendor panel: your shop, products, orders, parcels and payouts.',
-      'Taksh admin: approves your shop and your products, sets the charges, and pays your invoices.',
-      'Delivery network: collects from you, carries the parcel, and delivers it to the customer.',
-    ],
-  ),
-  _DocSection(
-    'The life of an order',
-    Icons.assignment_outlined,
-    'From a customer tapping buy to the money reaching your wallet. The middle steps are yours.',
-    [
-      'Placed: the customer orders in the app.',
-      'You accept: under New Orders.',
-      'Ready to ship: add photos and print the label here.',
-      'Collected: you are paid here, when the parcel reaches the first collection centre, not when the customer receives it.',
-      'Delivered: to the customer.',
-      'Wallet: the amount becomes withdrawable.',
-      'A 30 minute order skips the network entirely and goes to a quick centre near your shop.',
-    ],
-  ),
-  _DocSection(
-    'How your parcel reaches the customer',
-    Icons.local_shipping_outlined,
-    'Standard orders travel through the Taksh delivery network.',
-    [
-      'A rider collects the parcel from your shop after you mark it ready to ship.',
-      'It goes to the first collection centre, then to the customer city hub.',
-      'The last-mile rider delivers it and the customer confirms with an OTP.',
-    ],
-  ),
-  _DocSection(
-    'What is taken out of a sale',
-    Icons.percent,
-    'The price you set already includes GST. Nothing is added on top of your selling price; everything below comes out of it.',
-    [
-      'GST: split back out of your price using the slab you chose on the product.',
-      'Taksh charge: the platform cut. One amount for cheaper items, another for dearer ones.',
-      'Gateway fee: what the payment provider takes, plus GST on that fee.',
-      'TCS / TDS / GST held: tax held back on your behalf. TDS only starts once your sales cross the yearly limit.',
-      'Return charge: charged only if the parcel comes back to you.',
-      'Earnings appear under Not invoiced yet first. Taksh then raises the invoice, the amount moves into your Wallet, and you can request a withdrawal.',
-    ],
-  ),
-];
-
-const List<_DocSection> _vendor = [
-  _DocSection(
-    'Your menu',
-    Icons.menu,
-    'What each item in the side menu is for.',
-    [
-      'Dashboard and KPI Dashboard: sales, orders and performance at a glance.',
-      'Products, Attributes, Inventory, Supplies: your catalogue and stock.',
-      'Order History, Return Orders, Reviews: everything after a customer buys.',
-      'Wallet and Bank Details: earnings, withdrawals and the account you are paid into.',
-      'Settings, Support, Documentation, Sub Users: shop profile, help and staff logins.',
-    ],
-  ),
-  _DocSection(
-    'Getting your shop live',
-    Icons.storefront_outlined,
-    'Admin must approve your shop before customers can see it.',
-    [
-      'Complete the supplier, GST and PAN details under Settings.',
-      'Add your bank details under Bank Details.',
-      'Wait for the approval message, then add your first product.',
-    ],
-  ),
-  _DocSection(
-    'Listing a product',
-    Icons.add_box_outlined,
-    'What the form asks, and three switches that each mean something different.',
-    [
-      'Name, category, brand, description, HSN and GST slab.',
-      'Price, MRP, stock and images (at least one clear photo).',
-      'Active: you want the product sold. Standard: available for normal delivery. 30 min: available for quick delivery.',
-    ],
-  ),
-  _DocSection(
-    'From order to payout',
-    Icons.payments_outlined,
-    'Accept the order, pack it, print the label and hand it to the rider.',
-    [
-      'New Orders: accept or reject within the time shown.',
-      'Ready to ship: add photos of the packed parcel and print the label.',
-      'Once collected the earning shows as Pending in your Wallet until the return window ends, then it is paid and you can withdraw.',
-    ],
-  ),
-  _DocSection(
-    'When something comes back',
-    Icons.keyboard_return,
-    'Returns are shown under Return Orders.',
-    [
-      'Check the photos and reason the customer gave.',
-      'If the parcel reaches you in good condition the return charge is not applied.',
-      'Raise a support ticket if you disagree with a return decision.',
-    ],
-  ),
-];
-
-const List<_DocSection> _salesman = [
-  _DocSection(
-    'For salesmen',
-    Icons.badge_outlined,
-    'Salesmen sign in to this same panel with their own login.',
-    [
-      'You see only the shops you signed up.',
-      'Your commission shows once the shop receives its first payout.',
-    ],
-  ),
-  _DocSection(
-    'Signing up a shop',
-    Icons.person_add_alt_outlined,
-    'Register a new vendor from your login.',
-    [
-      'Enter the owner name, mobile number and shop address.',
-      'Upload GST and PAN documents, then submit for admin approval.',
-      'The vendor receives an OTP to set their password.',
-    ],
-  ),
-];
-
+/// How the panel works, for the shop and the salesman who both sign in here; the web panel's page.
 class DocumentationPage extends StatefulWidget {
   const DocumentationPage({super.key});
 
@@ -149,41 +20,96 @@ class DocumentationPage extends StatefulWidget {
 }
 
 class _DocumentationPageState extends State<DocumentationPage> {
-  int tab = 0;
+  final _scroll = ScrollController();
+  int _tab = 0;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _open(int tab) {
+    setState(() => _tab = tab);
+    _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final sections = tab == 0 ? _overview : (tab == 1 ? _vendor : _salesman);
-    return TkScaffold(
-      title: 'Documentation',
-      route: AppRoutes.documentation,
-      isRoot: true,
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: AppColors.slate900, borderRadius: BorderRadius.circular(16)),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return BlocProvider(
+      create: (_) => sl<LoadCubit<Documentation>>(
+        param1: sl.isRegistered<AuthBloc>() && (sl<AuthBloc>().state.session?.isSalesman ?? false),
+      )..load(),
+      child: TkScaffold(
+        title: 'Documentation',
+        route: AppRoutes.documentation,
+        isRoot: true,
+        body: LoadView<Documentation>(
+          builder: (context, page) {
+            final tab = _tab < page.tabs.length ? _tab : 0;
+            final sections = page.tabs.isEmpty ? const <DocSection>[] : page.tabs[tab].sections;
+            return ListView(
+              controller: _scroll,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 24),
               children: [
-                Text('How this panel works', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white)),
-                SizedBox(height: 6),
-                Text(
-                  'Everything you can do here, and what happens after you do it. The last tab is for salesmen.',
-                  style: TextStyle(fontSize: 13, color: Colors.white70, height: 1.4),
-                ),
+                _hero(page),
+                TkTabPills(labels: [for (final t in page.tabs) t.label], selected: tab, onChanged: _open),
+                const SizedBox(height: 12),
+                for (final (i, s) in sections.indexed)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    // A storage key, so a section stays as it was left when it scrolls away.
+                    child: _Collapsible(key: PageStorageKey('doc-$tab-$i'), section: s, initiallyOpen: i == 0),
+                  ),
               ],
-            ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _hero(Documentation page) => Container(
+        margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(color: AppColors.slate900, borderRadius: BorderRadius.circular(16)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(page.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white)),
+            const SizedBox(height: 6),
+            Text(page.intro, style: const TextStyle(fontSize: 13, color: Colors.white70, height: 1.4)),
+            for (final p in page.panels) _panel(p),
+          ],
+        ),
+      );
+
+  Widget _panel(DocItem panel) {
+    final (color, background) = docTone(panel.tone);
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(panel.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slate900)),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(999)),
+                child: Text(panel.tag, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+              ),
+            ],
           ),
-          TkTabPills(labels: _tabs, selected: tab, onChanged: (i) => setState(() => tab = i)),
-          const SizedBox(height: 12),
-          for (var i = 0; i < sections.length; i++)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: _Collapsible(key: ValueKey('$tab-$i'), section: sections[i], initiallyOpen: i == 0),
-            ),
+          const SizedBox(height: 4),
+          Text(panel.text, style: const TextStyle(fontSize: 12.5, color: AppColors.slate500, height: 1.45)),
         ],
       ),
     );
@@ -192,16 +118,32 @@ class _DocumentationPageState extends State<DocumentationPage> {
 
 class _Collapsible extends StatelessWidget {
   const _Collapsible({super.key, required this.section, required this.initiallyOpen});
-  final _DocSection section;
+  final DocSection section;
   final bool initiallyOpen;
+
+  static IconData _icon(String key) => switch (key) {
+        'orders' => Icons.assignment_outlined,
+        'delivery' => Icons.local_shipping_outlined,
+        'charges' => Icons.percent,
+        'menu' => Icons.menu,
+        'shop' => Icons.storefront_outlined,
+        'product' => Icons.add_box_outlined,
+        'payout' => Icons.payments_outlined,
+        'return' => Icons.keyboard_return,
+        'salesman' => Icons.badge_outlined,
+        'signup' => Icons.person_add_alt_outlined,
+        _ => Icons.info_outline,
+      };
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
+    // Material, not a coloured box, so the tap ripple of the title shows.
+    return Material(
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.borderSoft),
+        side: const BorderSide(color: AppColors.borderSoft),
       ),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -214,27 +156,14 @@ class _Collapsible extends StatelessWidget {
             width: 34,
             height: 34,
             decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(8)),
-            child: Icon(section.icon, size: 18, color: AppColors.primary),
+            child: Icon(_icon(section.icon), size: 18, color: AppColors.primary),
           ),
           title: Text(section.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.text)),
           children: [
-            Text(section.intro, style: const TextStyle(fontSize: 13, color: AppColors.textBody, height: 1.5)),
-            const SizedBox(height: 10),
-            for (final p in section.points)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.only(top: 6),
-                      child: Icon(Icons.circle, size: 6, color: AppColors.primary),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(p, style: const TextStyle(fontSize: 13, color: AppColors.textBody, height: 1.5))),
-                  ],
-                ),
-              ),
+            for (final (i, b) in section.blocks.indexed) ...[
+              if (i > 0) const SizedBox(height: 12),
+              DocBlockView(b),
+            ],
           ],
         ),
       ),

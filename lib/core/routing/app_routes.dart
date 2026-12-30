@@ -43,7 +43,22 @@ class AppRoutes {
 
   static const notifications = '/notifications';
 
+  /// Every salesman page starts with this; a shop login cannot open them.
+  static const salesman = '/salesman';
+  static const salesmanDashboard = '/salesman/dashboard';
+  static const salesmanVendors = '/salesman/vendors';
+  static const salesmanVendorAdd = '/salesman/vendors/add';
+  static const salesmanVendor = '/salesman/vendors/:id';
+  static const salesmanProviders = '/salesman/service-providers';
+  static const salesmanProviderAdd = '/salesman/service-providers/add';
+  static const salesmanProvider = '/salesman/service-providers/:id';
+  static const salesmanProviderEdit = '/salesman/service-providers/:id/edit';
+
   static String ordersOf(String status) => '/orders?status=$status';
+  static String salesmanVendorsOf(String bucket) => '/salesman/vendors?show=$bucket';
+  static String salesmanVendorDetailOf(Object id) => '/salesman/vendors/$id';
+  static String salesmanProviderOf(Object id) => '/salesman/service-providers/$id';
+  static String salesmanProviderEditOf(Object id) => '/salesman/service-providers/$id/edit';
   static String productDetailOf(Object id) => '/products/$id';
   static String productEditOf(Object id) => '/products/$id/edit';
   static String attributeEditOf(Object id) => '/attributes/$id/edit';
